@@ -1,0 +1,54 @@
+[
+  {
+    "id": 1,
+    "companyName": "ABA Bank",
+    "division": "Phnom Penh • FinTech Division",
+    "position": "Mobile App Developer Intern",
+    "skills": "iOS • Swift / Flutter",
+    "hiringStatus": "Interviewing",
+    "creditStatus": "Approved",
+    "avatarLetter": "A",
+    "avatarBg": "bg-[#EDE9FE]",
+    "avatarBorder": "border-[#DDD6FE]/60",
+    "avatarText": "text-[#7C67E8]"
+  },
+  {
+    "id": 2,
+    "companyName": "Smart Axiata",
+    "division": "Telecommunications HQ",
+    "position": "Network Operations Intern",
+    "skills": "Core Infrastructure • NOC",
+    "hiringStatus": "Applied",
+    "creditStatus": "Pending",
+    "avatarLetter": "S",
+    "avatarBg": "bg-[#E0F2FE]",
+    "avatarBorder": "border-[#BAE6FD]/60",
+    "avatarText": "text-[#0284C7]"
+  },
+  {
+    "id": 3,
+    "companyName": "Wing Bank",
+    "division": "Digital Banking Center",
+    "position": "Fintech Data Analyst Intern",
+    "skills": "Business Intelligence • SQL",
+    "hiringStatus": "Offer Received",
+    "creditStatus": "Approved",
+    "avatarLetter": "W",
+    "avatarBg": "bg-[#F3E8FF]",
+    "avatarBorder": "border-[#E9D5FF]/60",
+    "avatarText": "text-[#9333EA]"
+  },
+  {
+    "id": 4,
+    "companyName": "Chip Mong Group",
+    "division": "Conglomerate • IT Services",
+    "position": "Junior Web Developer Intern",
+    "skills": "Internal Portals • React / Node",
+    "hiringStatus": "Applied",
+    "creditStatus": "Pending",
+    "avatarLetter": "C",
+    "avatarBg": "bg-[#FEE2E2]",
+    "avatarBorder": "border-[#FECACA]/60",
+    "avatarText": "text-[#DC2626]"
+  }
+]
