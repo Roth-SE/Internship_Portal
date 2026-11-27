@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue';
 import { ref, computed, reactive, onMounted } from 'vue';
-import { useApplicationStore } from '../store/applicationStore';
+import { useApplicationStore } from '../store/applicationStore.ts';
 
 export type HiringStatus = 'Applied' | 'Interviewing' | 'Offer Received' | 'Rejected';
 export type CreditStatus = 'Approved' | 'Pending' | 'Rejected';
