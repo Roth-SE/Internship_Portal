@@ -1,97 +1,103 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue';
-import { ref, reactive, computed } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { useCompanyStore } from '../store/companyStore';
+import type { Company, CreateCompanyDto } from '../types';
 
 const route = useRoute();
-const isAdmin = computed<boolean>(()=> // True on /admin/companies, false on /companies
-  route.path.startsWith('/admin')
-)
-// ---------- Types ----------
-interface Company {
-  id: number;
-  name: string;
-  industry: string;
-  website: string;
-  avatarClass: string; // Tailwind classes for the colored letter badge
-}
+const isAdmin = computed<boolean>(() => route.path.startsWith('/admin'));
 
-interface CompanyForm {
-  name: string;
-  industry: string;
-  website: string;
-}
+const companyStore = useCompanyStore();
+const companies = computed(() => companyStore.companies);
 
-// ---------- State ----------
-// Replaces the hard-coded <tr> rows: the table is rendered from this list
-const companies = ref<Company[]>([
-  { id: 1, name: 'ABA Bank', industry: 'Banking & Financial Technology', website: 'https://www.ababank.com', avatarClass: 'bg-[#EDE9FE] border-[#DDD6FE]/60 text-[#7C67E8]' },
-  { id: 2, name: 'Smart Axiata', industry: 'Telecommunications & Digital Services', website: 'https://www.smart.com.kh', avatarClass: 'bg-[#E0F2FE] border-[#BAE6FD]/60 text-[#0284C7]' },
-  { id: 3, name: 'Wing Bank', industry: 'Digital Banking & Payments', website: 'https://www.wingmoney.com', avatarClass: 'bg-[#F3E8FF] border-[#E9D5FF]/60 text-[#9333EA]' },
-  { id: 4, name: 'Chip Mong Group', industry: 'Conglomerate & Retail Tech', website: 'https://www.chipmong.com', avatarClass: 'bg-[#FEE2E2] border-[#FECACA]/60 text-[#DC2626]' },
-]);
+onMounted(() => {
+  companyStore.fetchCompanies();
+});
 
-// Values of the "Add New Company" form (bound with v-model)
-const form = reactive<CompanyForm>({ name: '', industry: '', website: '' });
+// Form aligned with backend CreateCompanyDto
+const form = reactive<CreateCompanyDto>({
+  companyName: '',
+  industry: '',
+  websiteUrl: '',
+});
 
-// IDs of rows currently fading out before they are really removed
+const isSubmitting = ref<boolean>(false);
+const submitError = ref<string>('');
 const removingIds = ref<number[]>([]);
 
-// ---------- Derived data ----------
-// Number shown in "Total Active Partners" and the table header
 const partnerCount = computed<number>(() => companies.value.length);
 
-// ---------- Helpers ----------
-// First letter of the company name, shown in the badge
+const avatarPalettes = [
+  'bg-[#EDE9FE] border-[#DDD6FE]/60 text-[#7C67E8]',
+  'bg-[#E0F2FE] border-[#BAE6FD]/60 text-[#0284C7]',
+  'bg-[#F3E8FF] border-[#E9D5FF]/60 text-[#9333EA]',
+  'bg-[#FEE2E2] border-[#FECACA]/60 text-[#DC2626]',
+];
+
+function avatarClassFor(id: number): string {
+  return avatarPalettes[id % avatarPalettes.length];
+}
+
 function initialOf(name: string): string {
   return name.trim().charAt(0).toUpperCase();
 }
 
-// ---------- Actions ----------
-// Add a new company to the top of the list, then clear the form
-function addCompany(): void {
-  const name = form.name.trim();
+// POST /companies
+async function addCompany(): Promise<void> {
+  submitError.value = '';
+  const companyName = form.companyName.trim();
   const industry = form.industry.trim();
-  const website = form.website.trim();
-  if (!name || !industry || !website) return;
+  const websiteUrl = form.websiteUrl.trim();
+  if (!companyName || !industry || !websiteUrl) return;
 
-  companies.value.unshift({
-    id: Date.now(),
-    name,
-    industry,
-    website,
-    avatarClass: 'bg-primary/40 border-transparent text-charcoal',
-  });
-
-  form.name = '';
-  form.industry = '';
-  form.website = '';
+  isSubmitting.value = true;
+  try {
+    await companyStore.addCompany({ companyName, industry, websiteUrl });
+    form.companyName = '';
+    form.industry = '';
+    form.websiteUrl = '';
+  } catch (err) {
+    submitError.value = err instanceof Error ? err.message : 'Failed to create company.';
+  } finally {
+    isSubmitting.value = false;
+  }
 }
 
-// Fade the row out (200ms), then remove it from the list
+// DELETE /companies/:id
 function deleteCompany(id: number): void {
   removingIds.value.push(id);
-  setTimeout(() => {
-    companies.value = companies.value.filter((c) => c.id !== id);
-    removingIds.value = removingIds.value.filter((rid) => rid !== id);
+  setTimeout(async () => {
+    try {
+      await companyStore.deleteCompany(id);
+    } catch (err) {
+      console.error('Failed to delete company:', err);
+    } finally {
+      removingIds.value = removingIds.value.filter((rid) => rid !== id);
+    }
   }, 200);
 }
 
-// Ask for new values with prompt(); cancelling any prompt aborts the edit
-function editCompany(company: Company): void {
-  const newName = prompt('Update Company Name:', company.name);
+// PATCH /companies/:id
+async function editCompany(company: Company): Promise<void> {
+  const newName = prompt('Update Company Name:', company.companyName);
   if (newName === null) return;
 
   const newIndustry = prompt('Update Industry:', company.industry);
   if (newIndustry === null) return;
 
-  const newWebsite = prompt('Update Website URL:', company.website);
+  const newWebsite = prompt('Update Website URL:', company.websiteUrl);
   if (newWebsite === null) return;
 
-  // Empty answers keep the previous value
-  if (newName.trim()) company.name = newName.trim();
-  if (newIndustry.trim()) company.industry = newIndustry.trim();
-  if (newWebsite.trim()) company.website = newWebsite.trim();
+  try {
+    await companyStore.updateCompany(company.id, {
+      companyName: newName.trim() || company.companyName,
+      industry: newIndustry.trim() || company.industry,
+      websiteUrl: newWebsite.trim() || company.websiteUrl,
+    });
+  } catch (err) {
+    console.error('Failed to update company:', err);
+  }
 }
 </script>
 
@@ -136,12 +142,17 @@ function editCompany(company: Company): void {
                 <span class="material-symbols-outlined text-[20px]">domain_add</span>
               </div>
             </div>
+
+            <p v-if="submitError" class="mb-space-md text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+              {{ submitError }}
+            </p>
+
             <form class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-space-md items-end" @submit.prevent="addCompany">
               <div class="flex flex-col gap-space-xs">
                 <label class="font-label-md text-label-md text-charcoal font-medium" for="company-name">Company Name</label>
                 <input
                   id="company-name"
-                  v-model="form.name"
+                  v-model="form.companyName"
                   class="h-11 px-3 bg-canvas/40 hover:bg-canvas/70 focus:bg-white text-charcoal placeholder:text-muted-slate/70 font-body-md text-body-md rounded-xl border border-transparent focus:border-sky-300 focus:outline-none focus:ring-3 focus:ring-sky-100 transition-all"
                   placeholder="Enter company name"
                   required
@@ -163,7 +174,7 @@ function editCompany(company: Company): void {
                 <label class="font-label-md text-label-md text-charcoal font-medium" for="website-url">Website URL</label>
                 <input
                   id="website-url"
-                  v-model="form.website"
+                  v-model="form.websiteUrl"
                   class="h-11 px-3 bg-canvas/40 hover:bg-canvas/70 focus:bg-white text-charcoal placeholder:text-muted-slate/70 font-body-md text-body-md rounded-xl border border-transparent focus:border-sky-300 focus:outline-none focus:ring-3 focus:ring-sky-100 transition-all"
                   placeholder="https://..."
                   required
@@ -172,11 +183,12 @@ function editCompany(company: Company): void {
               </div>
               <div>
                 <button
-                  class="w-full h-11 bg-primary hover:bg-primary-hover text-charcoal font-label-md text-label-md rounded-xl flex items-center justify-center gap-space-xs transition-all shadow-sm active:scale-[0.98] cursor-pointer font-medium"
+                  :disabled="isSubmitting"
+                  class="w-full h-11 bg-primary hover:bg-primary-hover text-charcoal font-label-md text-label-md rounded-xl flex items-center justify-center gap-space-xs transition-all shadow-sm active:scale-[0.98] cursor-pointer font-medium disabled:opacity-60"
                   type="submit"
                 >
                   <span class="material-symbols-outlined text-[19px]">add_circle</span>
-                  Save Company
+                  {{ isSubmitting ? 'Saving...' : 'Save Company' }}
                 </button>
               </div>
             </form>
@@ -195,7 +207,13 @@ function editCompany(company: Company): void {
             </div>
 
             <div class="w-full overflow-x-auto">
-              <table class="w-full text-left border-collapse">
+              <div v-if="companyStore.isLoading" class="py-space-2xl text-center text-muted-slate">
+                Loading partner companies...
+              </div>
+              <div v-else-if="companyStore.error" class="py-space-2xl text-center text-rose-600">
+                {{ companyStore.error }}
+              </div>
+              <table v-else-if="companies.length > 0" class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-canvas/60 text-muted-slate font-label-sm text-label-sm uppercase tracking-wider border-b border-border-soft/80">
                     <th class="py-3.5 px-space-lg w-1/4">Company Name</th>
@@ -215,12 +233,12 @@ function editCompany(company: Company): void {
                       <div class="flex items-center gap-space-sm">
                         <div
                           class="w-10 h-10 rounded-xl border flex items-center justify-center font-bold font-headline-md text-headline-md"
-                          :class="company.avatarClass"
+                          :class="avatarClassFor(company.id)"
                         >
-                          {{ initialOf(company.name) }}
+                          {{ initialOf(company.companyName) }}
                         </div>
                         <div class="flex flex-col">
-                          <span class="font-semibold text-charcoal">{{ company.name }}</span>
+                          <span class="font-semibold text-charcoal">{{ company.companyName }}</span>
                           <span class="font-body-sm text-body-sm text-muted-slate">Accredited Partner</span>
                         </div>
                       </div>
@@ -230,12 +248,12 @@ function editCompany(company: Company): void {
                     </td>
                     <td class="py-space-lg px-space-lg">
                       <a
-                        :href="company.website"
+                        :href="company.websiteUrl"
                         class="text-sky-600 hover:text-sky-700 font-label-md text-label-md inline-flex items-center gap-space-xs hover:underline"
                         rel="noopener noreferrer"
                         target="_blank"
                       >
-                        {{ company.website }}
+                        {{ company.websiteUrl }}
                         <span class="material-symbols-outlined text-[14px]">open_in_new</span>
                       </a>
                     </td>
@@ -263,8 +281,8 @@ function editCompany(company: Company): void {
                 </tbody>
               </table>
 
-              <!-- Empty state when every company has been deleted -->
-              <div v-if="companies.length === 0" class="py-space-2xl text-center">
+              <!-- Empty state -->
+              <div v-else class="py-space-2xl text-center">
                 <p class="font-body-md text-body-md text-muted-slate">No companies registered yet.</p>
               </div>
             </div>
@@ -296,4 +314,3 @@ function editCompany(company: Company): void {
     </footer>
   </div>
 </template>
-

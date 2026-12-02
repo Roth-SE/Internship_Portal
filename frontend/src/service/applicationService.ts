@@ -1,9 +1,30 @@
-import type { Application } from '../types';
+import type { Application, CreateApplicationDto, UpdateApplicationDto } from '../types';
+import { apiRequest } from './api';
 
-export async function fetchApplications(): Promise<Application[]> {
-  const response = await fetch('/mock/applications.json');
-  if (!response.ok) {
-    throw new Error('Failed to load applications');
-  }
-  return response.json();
+export function fetchApplications(): Promise<Application[]> {
+  return apiRequest<Application[]>('/applications');
+}
+
+export function fetchApplicationById(id: number): Promise<Application> {
+  return apiRequest<Application>(`/applications/${id}`);
+}
+
+export function createApplication(dto: CreateApplicationDto): Promise<Application> {
+  return apiRequest<Application>('/applications', {
+    method: 'POST',
+    body: JSON.stringify(dto),
+  });
+}
+
+export function updateApplication(id: number, dto: UpdateApplicationDto): Promise<Application> {
+  return apiRequest<Application>(`/applications/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(dto),
+  });
+}
+
+export function deleteApplication(id: number): Promise<Application> {
+  return apiRequest<Application>(`/applications/${id}`, {
+    method: 'DELETE',
+  });
 }

@@ -1,7 +1,12 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import type { Application } from '../types';
-import { fetchApplications as fetchFromService } from '../service/applicationService';
+import type { Application, CreateApplicationDto, UpdateApplicationDto } from '../types';
+import {
+  fetchApplications as fetchFromService,
+  createApplication as createFromService,
+  updateApplication as updateFromService,
+  deleteApplication as deleteFromService,
+} from '../service/applicationService';
 
 export const useApplicationStore = defineStore('applications', () => {
   const applications = ref<Application[]>([]);
@@ -20,9 +25,33 @@ export const useApplicationStore = defineStore('applications', () => {
     }
   };
 
-  const addApplication = (newApp: Application): void => {
-    applications.value.unshift(newApp);
+  const addApplication = async (dto: CreateApplicationDto): Promise<Application> => {
+    const created = await createFromService(dto);
+    applications.value.unshift(created);
+    return created;
   };
 
-  return { applications, isLoading, error, fetchApplications, addApplication };
+  const updateApplication = async (id: number, dto: UpdateApplicationDto): Promise<Application> => {
+    const updated = await updateFromService(id, dto);
+    const index = applications.value.findIndex((app) => app.id === id);
+    if (index !== -1) {
+      applications.value[index] = updated;
+    }
+    return updated;
+  };
+
+  const deleteApplication = async (id: number): Promise<void> => {
+    await deleteFromService(id);
+    applications.value = applications.value.filter((app) => app.id !== id);
+  };
+
+  return {
+    applications,
+    isLoading,
+    error,
+    fetchApplications,
+    addApplication,
+    updateApplication,
+    deleteApplication,
+  };
 });

@@ -1,17 +1,88 @@
-// src/types/index.ts
-export type HiringStatus = 'Applied' | 'Interviewing' | 'Offer Received' | 'Rejected';
-export type CreditStatus = 'Approved' | 'Pending' | 'Rejected';
+// Shared types matching backend/prisma/schema.prisma
+
+export type Role = 'STUDENT' | 'ADMIN';
+
+export type HiringStatus =
+  | 'APPLIED'
+  | 'INTERVIEWING'
+  | 'OFFER_EXTENDED'
+  | 'OFFER_ACCEPTED'
+  | 'WITHDRAWN'
+  | 'REJECTED';
+
+export type CreditStatus = 'APPROVED' | 'PENDING';
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  role: Role;
+}
+
+export interface Company {
+  id: number;
+  companyName: string;
+  industry: string;
+  websiteUrl: string;
+}
+
+export interface InterviewStage {
+  id: number;
+  stageName: string;
+  scheduledDate: string;
+  applicationId: number;
+}
 
 export interface Application {
   id: number;
-  companyName: string;
-  division?: string;
   position: string;
-  skills?: string;
-  hiringStatus: HiringStatus;
+  status: HiringStatus;
   creditStatus: CreditStatus;
-  avatarLetter: string;
-  avatarBg: string;
-  avatarBorder: string;
-  avatarText: string;
+  userId: number;
+  companyId: number;
+  academicTerm?: string | null;
+  company?: Company;
+  user?: User;
+  interviewStages?: InterviewStage[];
 }
+
+// DTO payloads for POST / PATCH requests
+export interface CreateCompanyDto {
+  companyName: string;
+  industry: string;
+  websiteUrl: string;
+}
+
+export type UpdateCompanyDto = Partial<CreateCompanyDto>;
+
+export interface CreateApplicationDto {
+  position: string;
+  userId: number;
+  companyId: number;
+  status?: HiringStatus;
+  creditStatus?: CreditStatus;
+  academicTerm?: string;
+}
+
+export type UpdateApplicationDto = Partial<CreateApplicationDto>;
+
+export interface CreateInterviewStageDto {
+  stageName: string;
+  scheduledDate: string;
+  applicationId: number;
+}
+
+// Human-readable labels for Prisma enums
+export const HIRING_STATUS_LABELS: Record<HiringStatus, string> = {
+  APPLIED: 'Applied',
+  INTERVIEWING: 'Interviewing',
+  OFFER_EXTENDED: 'Offer Extended',
+  OFFER_ACCEPTED: 'Offer Accepted',
+  WITHDRAWN: 'Withdrawn',
+  REJECTED: 'Rejected',
+};
+
+export const CREDIT_STATUS_LABELS: Record<CreditStatus, string> = {
+  APPROVED: 'Approved',
+  PENDING: 'Pending',
+};

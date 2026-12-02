@@ -1,65 +1,77 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue';
 import { ref, computed, reactive, onMounted } from 'vue';
-import { useApplicationStore } from '../store/applicationStore.ts';
+import { useApplicationStore } from '../store/applicationStore';
+import { useCompanyStore } from '../store/companyStore';
+import { fetchUsers } from '../service/userService';
+import {
+  HIRING_STATUS_LABELS,
+  CREDIT_STATUS_LABELS,
+  type HiringStatus,
+  type CreditStatus,
+  type User,
+} from '../types';
 
-export type HiringStatus = 'Applied' | 'Interviewing' | 'Offer Received' | 'Rejected';
-export type CreditStatus = 'Approved' | 'Pending' | 'Rejected';
-
-export interface Application {
-  id: number;
-  companyName: string;
-  division: string;
+interface ApplicationForm {
+  companyId: number;
   position: string;
-  skills: string;
-  hiringStatus: HiringStatus;
-  creditStatus: CreditStatus;
-  avatarLetter: string;
-  avatarBg: string;
-  avatarBorder: string;
-  avatarText: string;
-}
-
-export interface ApplicationForm {
-  company: string;
-  division: string;
-  position: string;
-  skills: string;
   status: HiringStatus;
-  term: string;
+  academicTerm: string;
 }
 
-// Applications state
 const appStore = useApplicationStore();
+const companyStore = useCompanyStore();
+const users = ref<User[]>([]);
+
 const applications = computed(() => appStore.applications);
-onMounted(() => {
-  if (appStore.applications.length === 0) {
-    appStore.fetchApplications();
-  }
+const companies = computed(() => companyStore.companies);
+
+// Pick the first STUDENT user (or first user) until auth/login session is wired
+const activeUserId = computed<number | null>(() => {
+  const student = users.value.find((u) => u.role === 'STUDENT');
+  return student?.id ?? users.value[0]?.id ?? null;
+});
+
+onMounted(async () => {
+  await Promise.all([
+    appStore.fetchApplications(),
+    companyStore.fetchCompanies(),
+    fetchUsers()
+      .then((list) => {
+        users.value = list;
+      })
+      .catch(() => {
+        users.value = [];
+      }),
+  ]);
 });
 
 // Summary Stats
 const totalApplications = computed(() => applications.value.length);
 const approvedCount = computed(
-  () => applications.value.filter((app) => app.creditStatus === 'Approved').length
+  () => applications.value.filter((app) => app.creditStatus === 'APPROVED').length
 );
 const pendingCount = computed(
-  () => applications.value.filter((app) => app.creditStatus === 'Pending').length
+  () => applications.value.filter((app) => app.creditStatus === 'PENDING').length
 );
 
 // Modal state & form
 const isModalOpen = ref(false);
+const isSubmitting = ref(false);
+const submitError = ref('');
 
 const form = reactive<ApplicationForm>({
-  company: '',
-  division: '',
+  companyId: 0,
   position: '',
-  skills: '',
-  status: 'Applied',
-  term: 'Fall 2024',
+  status: 'APPLIED',
+  academicTerm: 'Fall 2026',
 });
 
 function openModal(): void {
+  submitError.value = '';
+  if (form.companyId === 0 && companies.value.length > 0) {
+    form.companyId = companies.value[0].id;
+  }
   isModalOpen.value = true;
 }
 
@@ -69,61 +81,78 @@ function closeModal(): void {
 }
 
 function resetForm(): void {
-  form.company = '';
-  form.division = '';
+  form.companyId = companies.value[0]?.id ?? 0;
   form.position = '';
-  form.skills = '';
-  form.status = 'Applied';
-  form.term = 'Fall 2024';
+  form.status = 'APPLIED';
+  form.academicTerm = 'Fall 2026';
+  submitError.value = '';
 }
 
-function handleSaveApplication(): void {
-  if (!form.company.trim() || !form.position.trim()) {
+async function handleSaveApplication(): Promise<void> {
+  submitError.value = '';
+  if (!form.companyId || !form.position.trim()) {
+    submitError.value = 'Please select a company and enter a position title.';
+    return;
+  }
+  if (!activeUserId.value) {
+    submitError.value = 'No user found in database. Create a user via POST /users first.';
     return;
   }
 
-  const initial = form.company.trim().charAt(0).toUpperCase() || 'A';
-  const newApp: Application = {
-    id: Date.now(),
-    companyName: form.company.trim(),
-    division: form.division.trim() || 'General Department',
-    position: form.position.trim(),
-    skills: form.skills.trim() || 'Internship Role',
-    hiringStatus: form.status,
-    creditStatus: 'Pending',
-    avatarLetter: initial,
-    avatarBg: 'bg-[#E0F2FE]',
-    avatarBorder: 'border-[#BAE6FD]/60',
-    avatarText: 'text-[#0284C7]',
-  };
-
-  appStore.addApplication(newApp);
-  closeModal();
+  isSubmitting.value = true;
+  try {
+    await appStore.addApplication({
+      companyId: form.companyId,
+      userId: activeUserId.value,
+      position: form.position.trim(),
+      status: form.status,
+      creditStatus: 'PENDING',
+      academicTerm: form.academicTerm,
+    });
+    closeModal();
+  } catch (err) {
+    submitError.value = err instanceof Error ? err.message : 'Failed to save application.';
+  } finally {
+    isSubmitting.value = false;
+  }
 }
 
-// Styling helpers with strict types
+// Visual helpers
+const avatarPalettes = [
+  'bg-[#EDE9FE] border-[#DDD6FE]/60 text-[#7C67E8]',
+  'bg-[#E0F2FE] border-[#BAE6FD]/60 text-[#0284C7]',
+  'bg-[#F3E8FF] border-[#E9D5FF]/60 text-[#9333EA]',
+  'bg-[#FEE2E2] border-[#FECACA]/60 text-[#DC2626]',
+];
+
+function getAvatarClass(id: number): string {
+  return avatarPalettes[id % avatarPalettes.length];
+}
+
+function getAvatarLetter(companyName?: string): string {
+  return (companyName?.trim().charAt(0) || '?').toUpperCase();
+}
+
 function getHiringBadgeClass(status: HiringStatus): string {
   switch (status) {
-    case 'Interviewing':
+    case 'INTERVIEWING':
       return 'bg-[#E0E7FF] text-[#4338CA] border-[#C7D2FE]/60';
-    case 'Offer Received':
+    case 'OFFER_EXTENDED':
+    case 'OFFER_ACCEPTED':
       return 'bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE]/60';
-    case 'Applied':
+    case 'REJECTED':
+    case 'WITHDRAWN':
+      return 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]/60';
+    case 'APPLIED':
     default:
       return 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]';
   }
 }
 
 function getCreditBadgeClass(status: CreditStatus): string {
-  switch (status) {
-    case 'Approved':
-      return 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]/60';
-    case 'Pending':
-      return 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]/60';
-    case 'Rejected':
-    default:
-      return 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]/60';
-  }
+  return status === 'APPROVED'
+    ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]/60'
+    : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]/60';
 }
 </script>
 
@@ -145,12 +174,12 @@ function getCreditBadgeClass(status: CreditStatus): string {
                 <div class="flex flex-col">
                   <span class="font-label-sm text-label-sm text-[#C25E1A] uppercase tracking-wider font-semibold">Scheduled Event</span>
                   <p class="font-body-md text-body-md text-[#7C4018]">
-                    Reminder: You have 1 interview scheduled within the next 24 hours.
+                    Reminder: Keep your interview stages and application statuses up to date.
                   </p>
                 </div>
               </div>
               <div class="hidden sm:flex items-center gap-space-xs text-[#A75218]">
-                <span class="font-label-sm text-label-sm tracking-wide bg-[#FEEADB]/80 px-2.5 py-1 rounded-full">Tomorrow • 10:00 AM</span>
+                <span class="font-label-sm text-label-sm tracking-wide bg-[#FEEADB]/80 px-2.5 py-1 rounded-full">Academic Term</span>
               </div>
             </div>
           </section>
@@ -188,7 +217,7 @@ function getCreditBadgeClass(status: CreditStatus): string {
                 {{ appStore.error }}
               </div>
               <div v-else-if="applications.length === 0" class="p-space-xl text-center text-[#64748B]">
-                No applications found. Click "+ Log Application" to add one.
+                No applications found. Click "Log Application" to add one.
               </div>
               <table v-else class="w-full text-left border-collapse">
                 <thead>
@@ -207,42 +236,48 @@ function getCreditBadgeClass(status: CreditStatus): string {
                         <div class="flex items-center gap-space-md">
                           <div
                             class="w-10 h-10 rounded-xl border flex items-center justify-center font-headline-md text-headline-md shrink-0 font-medium"
-                            :class="[app.avatarBg, app.avatarBorder, app.avatarText]"
+                            :class="getAvatarClass(app.companyId)"
                           >
-                            {{ app.avatarLetter }}
+                            {{ getAvatarLetter(app.company?.companyName) }}
                           </div>
                           <div class="flex flex-col">
-                            <span class="font-label-md text-label-md text-[#2D3748] font-medium">{{ app.companyName }}</span>
-                            <span class="font-body-sm text-body-sm text-[#64748B]">{{ app.division }}</span>
+                            <span class="font-label-md text-label-md text-[#2D3748] font-medium">
+                              {{ app.company?.companyName ?? `Company #${app.companyId}` }}
+                            </span>
+                            <span class="font-body-sm text-body-sm text-[#64748B]">
+                              {{ app.company?.industry ?? 'Partner Organization' }}
+                            </span>
                           </div>
                         </div>
                       </td>
                       <td class="py-space-lg px-space-lg">
                         <span class="font-body-md text-body-md text-[#2D3748] font-medium">{{ app.position }}</span>
-                        <span class="block font-body-sm text-body-sm text-[#64748B]">{{ app.skills }}</span>
-                      </td>
-                      <td class="py-space-lg px-space-lg">
-                        <span
-                          class="inline-flex items-center px-3 py-1 rounded-full font-label-sm text-label-sm border"
-                          :class="getHiringBadgeClass(app.hiringStatus)"
-                        >
-                          {{ app.hiringStatus }}
+                        <span class="block font-body-sm text-body-sm text-[#64748B]">
+                          {{ app.academicTerm || 'Academic Placement' }}
                         </span>
                       </td>
                       <td class="py-space-lg px-space-lg">
                         <span
-                          class="inline-flex items-center px-3 py-1 rounded-full font-label-sm text-label-sm border"
+                          class="inline-flex items-center px-3 py-1 rounded-full font-label-sm text-label-sm border whitespace-nowrap"
+                          :class="getHiringBadgeClass(app.status)"
+                        >
+                          {{ HIRING_STATUS_LABELS[app.status] }}
+                        </span>
+                      </td>
+                      <td class="py-space-lg px-space-lg">
+                        <span
+                          class="inline-flex items-center px-3 py-1 rounded-full font-label-sm text-label-sm border whitespace-nowrap"
                           :class="getCreditBadgeClass(app.creditStatus)"
                         >
-                          {{ app.creditStatus }}
+                          {{ CREDIT_STATUS_LABELS[app.creditStatus] }}
                         </span>
                       </td>
-                      <td class="py-space-sm px-space-sm, text-left">
+                      <td class="py-space-lg px-space-lg text-right">
                         <RouterLink
                           :to="`/application/${app.id}`"
-                          class="inline-flex items-center text-[#2D3748] hover:text-[#0284C7] font-label-md text-label-md gap-0.1 group transition-colors"
+                          class="inline-flex items-center text-[#2D3748] hover:text-[#0284C7] font-label-md text-label-md group transition-colors"
                         >
-                          <span class="bg-[#BAE6FD]/40 group-hover:bg-[#BAE6FD] px-1.5 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                          <span class="whitespace-nowrap bg-[#BAE6FD]/40 group-hover:bg-[#BAE6FD] px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
                             <span>View Details</span>
                             <span class="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-0.5 text-[#0284C7]">arrow_forward</span>
                           </span>
@@ -260,7 +295,7 @@ function getCreditBadgeClass(status: CreditStatus): string {
 
             <!-- Table Footer Meta -->
             <div class="p-space-lg bg-[#FAF8F5]/70 border-t border-[#F0ECE6] flex flex-col sm:flex-row items-center justify-between gap-space-sm text-[#64748B] font-body-sm text-body-sm">
-              <span>Showing {{ totalApplications }} active applications for Academic Term 2024-2025</span>
+              <span>Showing {{ totalApplications }} active applications</span>
               <div class="flex items-center gap-space-md">
                 <span class="flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full bg-[#15803D]"></span> {{ approvedCount }} Approved
@@ -291,15 +326,23 @@ function getCreditBadgeClass(status: CreditStatus): string {
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
+
+        <p v-if="submitError" class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+          {{ submitError }}
+        </p>
+
         <div class="flex flex-col gap-space-md font-body-md text-body-md text-[#2D3748]">
           <div>
             <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Company</label>
-            <input
-              v-model="form.company"
+            <select
+              v-model.number="form.companyId"
               class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
-              placeholder="e.g. ABA Bank, Smart Axiata"
-              type="text"
-            />
+            >
+              <option :value="0" disabled>Select a partner company...</option>
+              <option v-for="company in companies" :key="company.id" :value="company.id">
+                {{ company.companyName }}
+              </option>
+            </select>
           </div>
           <div>
             <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Position Title</label>
@@ -317,19 +360,22 @@ function getCreditBadgeClass(status: CreditStatus): string {
                 v-model="form.status"
                 class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
               >
-                <option value="Applied">Applied</option>
-                <option value="Interviewing">Interviewing</option>
-                <option value="Offer Received">Offer Received</option>
+                <option value="APPLIED">Applied</option>
+                <option value="INTERVIEWING">Interviewing</option>
+                <option value="OFFER_EXTENDED">Offer Extended</option>
+                <option value="OFFER_ACCEPTED">Offer Accepted</option>
+                <option value="WITHDRAWN">Withdrawn</option>
+                <option value="REJECTED">Rejected</option>
               </select>
             </div>
             <div>
               <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Academic Term</label>
               <select
-                v-model="form.term"
+                v-model="form.academicTerm"
                 class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
               >
-                <option value="Fall 2024">Fall 2024</option>
-                <option value="Spring 2025">Spring 2025</option>
+                <option value="Fall 2026">Fall 2026</option>
+                <option value="Spring 2027">Spring 2027</option>
               </select>
             </div>
           </div>
@@ -342,10 +388,11 @@ function getCreditBadgeClass(status: CreditStatus): string {
             Cancel
           </button>
           <button
-            class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm transition-colors font-medium"
+            :disabled="isSubmitting"
+            class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm transition-colors font-medium disabled:opacity-60"
             @click="handleSaveApplication"
           >
-            Save Application
+            {{ isSubmitting ? 'Saving...' : 'Save Application' }}
           </button>
         </div>
       </div>
