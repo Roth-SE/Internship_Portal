@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomBytes, scryptSync } from 'node:crypto';
+import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -11,28 +11,25 @@ const userPublicSelect = {
   role: true,
 };
 
-function hashPassword(plain: string): string {
-  const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(plain, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
-
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(createUserDto: CreateUserDto) {
     const existing = await this.prisma.user.findUnique({
-      where: { email: createUserDto.email },
+      where: { email: createUserDto.email.toLowerCase() },
     });
     if (existing) {
       throw new ConflictException('Email is already registered');
     }
 
+    const hashedPassword = await argon2.hash(createUserDto.password);
+
     return this.prisma.user.create({
       data: {
         ...createUserDto,
-        password: hashPassword(createUserDto.password),
+        email: createUserDto.email.toLowerCase(),
+        password: hashedPassword,
       },
       select: userPublicSelect,
     });
@@ -56,13 +53,19 @@ export class UsersService {
     return user;
   }
 
+  // Used internally by AuthService during login (includes password hash)
+  findByEmailForAuth(email: string) {
+    return this.prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+    });
+  }
+
   async update(id: number, updateUserDto: UpdateUserDto) {
     await this.findOne(id);
     const data = { ...updateUserDto };
     if (data.password) {
-      data.password = hashPassword(data.password);
+      data.password = await argon2.hash(data.password);
     }
-
     return this.prisma.user.update({
       where: { id },
       data,

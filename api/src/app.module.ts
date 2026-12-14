@@ -8,6 +8,7 @@ import { CompaniesModule } from './companies/companies.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { InterviewStagesModule } from './interview-stages/interview-stages.module';
 import { UsersModule } from './users/users.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module';
     ApplicationsModule,
     InterviewStagesModule,
     UsersModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [

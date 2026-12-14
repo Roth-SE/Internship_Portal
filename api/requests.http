@@ -50,7 +50,7 @@ Content-Type: application/json
 }
 
 ### Get one user by ID
-GET {{baseUrl}}/users/1
+GET {{baseUrl}}/users/3
 
 ### Update a user
 PATCH {{baseUrl}}/users/1
@@ -58,6 +58,13 @@ Content-Type: application/json
 
 {
   "name": "Sokha Chan"
+}
+
+### PATCH update a user
+PATCH {{baseUrl}}/users/3
+Content-Type: application/json
+{
+  "password": "password123"
 }
 
 

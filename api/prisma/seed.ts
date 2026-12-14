@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import * as argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 
@@ -6,13 +7,16 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  // 1. Seed Users (idempotent via upsert on unique email)
+  // 1. Seed Users with Argon2id hashes (update password too so existing plain-text/scrypt rows are upgraded)
+  const studentPasswordHash = await argon2.hash('studentPassword123');
+  const coordinatorPasswordHash = await argon2.hash('coordinatorPassword123');
+
   const student = await prisma.user.upsert({
     where: { email: 'sokha.chan@institution.edu' },
-    update: {},
+    update: { password: studentPasswordHash },
     create: {
       email: 'sokha.chan@institution.edu',
-      password: 'studentPassword123',
+      password: studentPasswordHash,
       name: 'Sokha Chan',
       role: 'STUDENT',
     },
@@ -20,10 +24,10 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: 'coordinator@institution.edu' },
-    update: {},
+    update: { password: coordinatorPasswordHash },
     create: {
       email: 'coordinator@institution.edu',
-      password: 'coordinatorPassword123',
+      password: coordinatorPasswordHash,
       name: 'Dr. Dara Coordinator',
       role: 'ADMIN',
     },
