@@ -106,7 +106,6 @@ async function handleSaveApplication(): Promise<void> {
       userId: activeUserId.value,
       position: form.position.trim(),
       status: form.status,
-      creditStatus: 'PENDING',
       academicTerm: form.academicTerm,
     });
     closeModal();
