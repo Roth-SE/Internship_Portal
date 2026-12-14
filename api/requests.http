@@ -1,0 +1,182 @@
+@baseUrl = http://localhost:3000
+
+###############################################################################
+# 1. COMPANIES (/companies)
+###############################################################################
+
+### Get all companies
+GET {{baseUrl}}/companies
+
+### Create a company
+POST {{baseUrl}}/companies
+Content-Type: application/json
+
+{
+  "companyName": "Canadia Bank",
+  "industry": "Banking & Finance",
+  "websiteUrl": "https://www.canadiabank.com.kh"
+}
+
+### Get one company by ID
+GET {{baseUrl}}/companies/1
+
+### Update a company
+PATCH {{baseUrl}}/companies/1
+Content-Type: application/json
+
+{
+  "industry": "Banking & FinTech"
+}
+
+### Delete a company (use an ID that has no applications referencing it)
+DELETE {{baseUrl}}/companies/5
+
+
+###############################################################################
+# 2. USERS (/users)
+###############################################################################
+
+### Get all users (verify no password field is returned)
+GET {{baseUrl}}/users
+
+### Create a student user (defaults to role: STUDENT, password is hashed)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "email": "bopha.keo@institution.edu",
+  "password": "password123",
+  "name": "Bopha Keo"
+}
+
+### Get one user by ID
+GET {{baseUrl}}/users/1
+
+### Update a user
+PATCH {{baseUrl}}/users/1
+Content-Type: application/json
+
+{
+  "name": "Sokha Chan"
+}
+
+
+###############################################################################
+# 3. APPLICATIONS (/applications)
+###############################################################################
+
+### Get all applications (includes nested company, user, interviewStages)
+GET {{baseUrl}}/applications
+
+### Create an application (uses valid userId & companyId; creditStatus defaults to PENDING)
+POST {{baseUrl}}/applications
+Content-Type: application/json
+
+{
+  "position": "Backend NestJS Intern",
+  "userId": 1,
+  "companyId": 1,
+  "status": "APPLIED",
+  "academicTerm": "Fall 2026"
+}
+
+### Get one application by ID
+GET {{baseUrl}}/applications/1
+
+### Update application hiring status or creditStatus (coordinator approval)
+PATCH {{baseUrl}}/applications/1
+Content-Type: application/json
+
+{
+  "status": "INTERVIEWING",
+  "creditStatus": "APPROVED"
+}
+
+### Delete an application
+DELETE {{baseUrl}}/applications/5
+
+
+###############################################################################
+# 4. INTERVIEW STAGES (/interview-stages)
+###############################################################################
+
+### Get all interview stages
+GET {{baseUrl}}/interview-stages
+
+### Create an interview stage (uses valid applicationId)
+POST {{baseUrl}}/interview-stages
+Content-Type: application/json
+
+{
+  "stageName": "Final Panel Interview",
+  "scheduledDate": "2026-12-20",
+  "applicationId": 1
+}
+
+### Get one interview stage by ID
+GET {{baseUrl}}/interview-stages/1
+
+### Update an interview stage
+PATCH {{baseUrl}}/interview-stages/1
+Content-Type: application/json
+
+{
+  "stageName": "Technical + System Design Interview",
+  "scheduledDate": "2026-12-22"
+}
+
+### Delete an interview stage
+DELETE {{baseUrl}}/interview-stages/1
+
+
+###############################################################################
+# 5. SECURITY & VALIDATION TESTS (from week09/AUDIT.md)
+###############################################################################
+
+### [Should return 400] Mass assignment blocked: client tries to set role: ADMIN
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "email": "hacker@institution.edu",
+  "password": "password123",
+  "name": "Hacker",
+  "role": "ADMIN"
+}
+
+### [Should return 400] Self-approval blocked: student tries to set creditStatus on create
+POST {{baseUrl}}/applications
+Content-Type: application/json
+
+{
+  "position": "Software Intern",
+  "userId": 1,
+  "companyId": 1,
+  "creditStatus": "APPROVED"
+}
+
+### [Should return 400] Unsafe javascript: URL blocked
+POST {{baseUrl}}/companies
+Content-Type: application/json
+
+{
+  "companyName": "Bad Co",
+  "industry": "Test",
+  "websiteUrl": "javascript:alert(1)"
+}
+
+### [Should return 400] Invalid foreign key handled gracefully (no 500 stack trace)
+POST {{baseUrl}}/applications
+Content-Type: application/json
+
+{
+  "position": "Ghost Intern",
+  "userId": 9999,
+  "companyId": 9999
+}
+
+### [Should return 400] Non-integer ID rejected by ParseIntPipe
+GET {{baseUrl}}/companies/abc
+
+### [Should return 404] Non-existent record returns clean 404
+GET {{baseUrl}}/companies/9999
