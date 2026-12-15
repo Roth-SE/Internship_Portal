@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import type { JwtPayload } from '../auth/types/jwt-payload';
+import { Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInterviewStageDto } from './dto/create-interview-stage.dto';
 import { UpdateInterviewStageDto } from './dto/update-interview-stage.dto';
@@ -7,7 +9,16 @@ import { UpdateInterviewStageDto } from './dto/update-interview-stage.dto';
 export class InterviewStagesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(createInterviewStageDto: CreateInterviewStageDto) {
+  async create(createInterviewStageDto: CreateInterviewStageDto, user: JwtPayload) {
+    const application = await this.prisma.application.findUnique({
+      where: { id: createInterviewStageDto.applicationId }
+    });
+    if(!application){
+      throw new NotFoundException('Application not found');
+    }
+    if(application.userId !== user.sub && user.role !== Role.ADMIN){
+      throw new ForbiddenException('You do not have the permission to create the interview stage for this application');
+    }
     return this.prisma.interviewStage.create({
       data: {
         ...createInterviewStageDto,
@@ -16,14 +27,17 @@ export class InterviewStagesService {
     });
   }
 
-  findAll() {
+  findAll( user: JwtPayload ) {
     return this.prisma.interviewStage.findMany({
+      where: user.role === Role.ADMIN ? {} : {
+        application: { userId: user.sub} 
+      },
       orderBy: { scheduledDate: 'asc' },
       include: { application: true },
     });
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, user: JwtPayload) {
     const stage = await this.prisma.interviewStage.findUnique({
       where: { id },
       include: { application: true },
@@ -31,11 +45,14 @@ export class InterviewStagesService {
     if (!stage) {
       throw new NotFoundException(`Interview stage #${id} not found`);
     }
+    if(stage.application.userId !== user.sub && user.role !== Role.ADMIN){
+      throw new ForbiddenException('You do not have access to this interview stage')
+    }
     return stage;
   }
 
-  async update(id: number, updateInterviewStageDto: UpdateInterviewStageDto) {
-    await this.findOne(id);
+  async update(id: number, updateInterviewStageDto: UpdateInterviewStageDto, user: JwtPayload) {
+    await this.findOne(id, user);
     return this.prisma.interviewStage.update({
       where: { id },
       data: {
@@ -47,8 +64,8 @@ export class InterviewStagesService {
     });
   }
 
-  async remove(id: number) {
-    await this.findOne(id);
+  async remove(id: number, user: JwtPayload) {
+    await this.findOne(id, user);
     return this.prisma.interviewStage.delete({
       where: { id },
     });

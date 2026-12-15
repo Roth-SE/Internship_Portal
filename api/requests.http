@@ -87,6 +87,15 @@ Content-Type: application/json
   "academicTerm": "Fall 2026"
 }
 
+### POST application with 
+POST {{baseUrl}}/application
+Content-Type: application/json
+
+{
+  "position": "Backend NestJS Intern",
+  "companyId": 1
+}
+
 ### Get one application by ID
 GET {{baseUrl}}/applications/1
 

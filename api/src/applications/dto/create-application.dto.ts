@@ -7,9 +7,6 @@ export class CreateApplicationDto {
   position: string;
 
   @IsInt()
-  userId: number;
-
-  @IsInt()
   companyId: number;
 
   @IsOptional()
