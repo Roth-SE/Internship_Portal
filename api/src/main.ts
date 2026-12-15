@@ -12,9 +12,13 @@ async function bootstrap() {
   // Set secure HTTP headers
   app.use(helmet());
 
-  // Allow requests only from the Vue frontend origin
+  // Allow requests only from the Vue frontend origin(s)
+  const allowedOrigins = (process.env.FRONTEND_URL ?? 'http://localhost:5173,http://localhost:5174')
+    .split(',')
+    .map((url) => url.trim());
+
   app.enableCors({
-    origin: process.env.FRONTEND_URL ?? 'http://localhost:5173',
+    origin: allowedOrigins,
   });
 
   // Strip and reject unknown DTO properties
