@@ -56,6 +56,9 @@ export class ApplicationsService {
 
   async update(id: number, updateApplicationDto: UpdateApplicationDto, user: JwtPayload) {
     await this.findOne(id, user);
+    if (updateApplicationDto.creditStatus !== undefined && user.role !== Role.ADMIN) {
+      throw new ForbiddenException('Only coordinators can update creditStatus');
+    }
     return this.prisma.application.update({
       where: { id },
       data: updateApplicationDto,
