@@ -45,6 +45,12 @@ export const useCompanyStore = defineStore('companies', () => {
     companies.value = companies.value.filter((c) => c.id !== id);
   };
 
+  const reset = (): void => {
+    companies.value = [];
+    isLoading.value = false;
+    error.value = null;
+  };
+
   return {
     companies,
     isLoading,
@@ -53,5 +59,6 @@ export const useCompanyStore = defineStore('companies', () => {
     addCompany,
     updateCompany,
     deleteCompany,
+    reset,
   };
 });

@@ -1,4 +1,4 @@
-// Shared types matching backend/prisma/schema.prisma
+// Shared types matching api/prisma/schema.prisma and NestJS DTOs
 
 export type Role = 'STUDENT' | 'ADMIN';
 
@@ -17,6 +17,11 @@ export interface User {
   email: string;
   name: string;
   role: Role;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  user: User;
 }
 
 export interface Company {
@@ -55,16 +60,17 @@ export interface CreateCompanyDto {
 
 export type UpdateCompanyDto = Partial<CreateCompanyDto>;
 
+// Note: userId is assigned from the JWT on the backend; creditStatus defaults to PENDING
 export interface CreateApplicationDto {
   position: string;
-  userId: number;
   companyId: number;
   status?: HiringStatus;
-  creditStatus?: CreditStatus;
   academicTerm?: string;
 }
 
-export type UpdateApplicationDto = Partial<CreateApplicationDto>;
+export interface UpdateApplicationDto extends Partial<CreateApplicationDto> {
+  creditStatus?: CreditStatus;
+}
 
 export interface CreateInterviewStageDto {
   stageName: string;

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import NavBar from '../components/NavBar.vue';
 import { ref, computed, onMounted, watch } from 'vue';
+import { useAuthStore } from '../store/authStore';
+import { useApplicationStore } from '../store/applicationStore';
 import { fetchApplicationById, updateApplication } from '../service/applicationService';
 import { createInterviewStage, deleteInterviewStage } from '../service/interviewStageService';
 import {
@@ -12,7 +14,16 @@ import {
 } from '../types';
 
 const route = useRoute();
+const router = useRouter();
+const authStore = useAuthStore();
+const appStore = useApplicationStore();
 const applicationId = computed<number>(() => Number(route.params.id));
+
+function handleLogout(): void {
+  authStore.logout();
+  appStore.reset();
+  router.push('/login');
+}
 
 // ---------- Application state ----------
 const application = ref<Application | null>(null);
@@ -327,8 +338,8 @@ async function addStage(): Promise<void> {
         <div class="font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider">© Department of Academic Affairs • Internship Administration</div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-[#64748B]">
           <RouterLink class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/">Sign Out</RouterLink>
+          <RouterLink v-if="authStore.isAdmin" class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
+          <button type="button" class="hover:text-[#2D3748] transition-colors cursor-pointer" @click="handleLogout">Sign Out</button>
         </div>
       </div>
     </footer>

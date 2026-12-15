@@ -1,4 +1,46 @@
 @baseUrl = http://localhost:3000
+@studentToken = {{loginStudent.response.body.accessToken}}
+@adminToken = {{loginAdmin.response.body.accessToken}}
+
+##########################################################
+# 0. AUTH (/auth)
+##########################################################
+
+### Register a student (fastest way to get an argon2-hashed account)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Student One",
+  "email": "student1@itc.edu.kh",
+  "password": "password123"
+}
+
+### Login as Student
+# @name loginStudent
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "student1@itc.edu.kh",
+  "password": "password123"
+}
+
+### Login as Admin (use your seeded admin email/password)
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "coordinator@institution.edu",
+  "password": "coordinatorPassword123"
+}
+
+
+
+### Verify current user
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{studentToken}}
 
 ###############################################################################
 # 1. COMPANIES (/companies)

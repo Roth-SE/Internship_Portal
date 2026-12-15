@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue';
 import { ref, computed, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useApplicationStore } from '../store/applicationStore';
 import { useCompanyStore } from '../store/companyStore';
-import { fetchUsers } from '../service/userService';
+import { useAuthStore } from '../store/authStore';
 import {
   HIRING_STATUS_LABELS,
   CREDIT_STATUS_LABELS,
   type HiringStatus,
   type CreditStatus,
-  type User,
 } from '../types';
 
 interface ApplicationForm {
@@ -19,32 +19,26 @@ interface ApplicationForm {
   academicTerm: string;
 }
 
+const router = useRouter();
+const authStore = useAuthStore();
 const appStore = useApplicationStore();
 const companyStore = useCompanyStore();
-const users = ref<User[]>([]);
 
 const applications = computed(() => appStore.applications);
 const companies = computed(() => companyStore.companies);
-
-// Pick the first STUDENT user (or first user) until auth/login session is wired
-const activeUserId = computed<number | null>(() => {
-  const student = users.value.find((u) => u.role === 'STUDENT');
-  return student?.id ?? users.value[0]?.id ?? null;
-});
 
 onMounted(async () => {
   await Promise.all([
     appStore.fetchApplications(),
     companyStore.fetchCompanies(),
-    fetchUsers()
-      .then((list) => {
-        users.value = list;
-      })
-      .catch(() => {
-        users.value = [];
-      }),
   ]);
 });
+
+function handleLogout(): void {
+  authStore.logout();
+  appStore.reset();
+  router.push('/login');
+}
 
 // Summary Stats
 const totalApplications = computed(() => applications.value.length);
@@ -94,16 +88,12 @@ async function handleSaveApplication(): Promise<void> {
     submitError.value = 'Please select a company and enter a position title.';
     return;
   }
-  if (!activeUserId.value) {
-    submitError.value = 'No user found in database. Create a user via POST /users first.';
-    return;
-  }
 
   isSubmitting.value = true;
   try {
+    // userId is assigned automatically on the backend from the JWT (req.user.sub)
     await appStore.addApplication({
       companyId: form.companyId,
-      userId: activeUserId.value,
       position: form.position.trim(),
       status: form.status,
       academicTerm: form.academicTerm,
@@ -405,8 +395,8 @@ function getCreditBadgeClass(status: CreditStatus): string {
         </div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-[#64748B]">
           <RouterLink class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/">Sign Out</RouterLink>
+          <RouterLink v-if="authStore.isAdmin" class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
+          <button type="button" class="hover:text-[#2D3748] transition-colors cursor-pointer" @click="handleLogout">Sign Out</button>
         </div>
       </div>
     </footer>

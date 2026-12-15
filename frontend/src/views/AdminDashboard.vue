@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue';
 import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useApplicationStore } from '../store/applicationStore';
+import { useAuthStore } from '../store/authStore';
 import { HIRING_STATUS_LABELS, type Application, type CreditStatus, type HiringStatus } from '../types';
 
+const router = useRouter();
+const authStore = useAuthStore();
 const appStore = useApplicationStore();
+
+function handleLogout(): void {
+  authStore.logout();
+  appStore.reset();
+  router.push('/login');
+}
 
 // Load all applications from NestJS API on mount
 onMounted(() => {
@@ -186,7 +196,7 @@ function creditSelectClass(status: CreditStatus): string {
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-muted-slate">
           <RouterLink class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
           <RouterLink class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/">Sign Out</RouterLink>
+          <button type="button" class="hover:text-[#2D3748] transition-colors cursor-pointer" @click="handleLogout">Sign Out</button>
         </div>
       </div>
     </footer>

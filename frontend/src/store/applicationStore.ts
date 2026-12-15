@@ -45,6 +45,12 @@ export const useApplicationStore = defineStore('applications', () => {
     applications.value = applications.value.filter((app) => app.id !== id);
   };
 
+  const reset = (): void => {
+    applications.value = [];
+    isLoading.value = false;
+    error.value = null;
+  };
+
   return {
     applications,
     isLoading,
@@ -53,5 +59,6 @@ export const useApplicationStore = defineStore('applications', () => {
     addApplication,
     updateApplication,
     deleteApplication,
+    reset,
   };
 });

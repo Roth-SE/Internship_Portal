@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue';
 import { ref, reactive, computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { useCompanyStore } from '../store/companyStore';
+import { useAuthStore } from '../store/authStore';
+import { useApplicationStore } from '../store/applicationStore';
 import type { Company, CreateCompanyDto } from '../types';
 
-const route = useRoute();
-const isAdmin = computed<boolean>(() => route.path.startsWith('/admin'));
+const router = useRouter();
+const authStore = useAuthStore();
+const appStore = useApplicationStore();
+const isAdmin = computed<boolean>(() => authStore.isAdmin);
 
 const companyStore = useCompanyStore();
 const companies = computed(() => companyStore.companies);
@@ -14,6 +18,12 @@ const companies = computed(() => companyStore.companies);
 onMounted(() => {
   companyStore.fetchCompanies();
 });
+
+function handleLogout(): void {
+  authStore.logout();
+  appStore.reset();
+  router.push('/login');
+}
 
 // Form aligned with backend CreateCompanyDto
 const form = reactive<CreateCompanyDto>({
@@ -307,8 +317,8 @@ async function editCompany(company: Company): Promise<void> {
         <div class="font-label-sm text-label-sm text-muted-slate uppercase tracking-wider">© Department of Academic Affairs • Internship Administration</div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-muted-slate">
           <RouterLink class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/">Sign Out</RouterLink>
+          <RouterLink v-if="isAdmin" class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
+          <button type="button" class="hover:text-[#2D3748] transition-colors cursor-pointer" @click="handleLogout">Sign Out</button>
         </div>
       </div>
     </footer>
