@@ -6,11 +6,7 @@ import { useAuthStore } from '../store/authStore';
 const router = useRouter();
 const authStore = useAuthStore();
 
-// Mode toggle: sign in or register a new student account
-const isRegisterMode = ref<boolean>(false);
-
 // Form inputs
-const name = ref<string>('');
 const email = ref<string>('');
 const password = ref<string>('');
 
@@ -18,33 +14,19 @@ const password = ref<string>('');
 const isLoading = ref<boolean>(false);
 const errorMessage = ref<string>('');
 
-function toggleMode(): void {
-  isRegisterMode.value = !isRegisterMode.value;
-  errorMessage.value = '';
-}
-
 async function handleSubmit(): Promise<void> {
   errorMessage.value = '';
 
   const trimmedEmail = email.value.trim();
-  const trimmedName = name.value.trim();
 
   if (!trimmedEmail || !password.value.trim()) {
     errorMessage.value = 'Please provide both your university email and password.';
     return;
   }
 
-  if (isRegisterMode.value && !trimmedName) {
-    errorMessage.value = 'Please enter your full name.';
-    return;
-  }
-
   isLoading.value = true;
   try {
-    const user = isRegisterMode.value
-      ? await authStore.register(trimmedName, trimmedEmail, password.value)
-      : await authStore.login(trimmedEmail, password.value);
-
+    const user = await authStore.login(trimmedEmail, password.value);
     await router.push(user.role === 'ADMIN' ? '/admin/application' : '/application');
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'Authentication failed. Please try again.';
@@ -82,7 +64,7 @@ async function handleSubmit(): Promise<void> {
             Department Internship Portal
           </h1>
           <p class="text-sm text-slate-500 mt-1.5 font-normal">
-            {{ isRegisterMode ? 'Create a new student account' : 'Sign in to your academic account' }}
+            Sign in to your academic account
           </p>
         </div>
 
@@ -91,23 +73,8 @@ async function handleSubmit(): Promise<void> {
           {{ errorMessage }}
         </div>
 
-        <!-- Login / Register Form -->
+        <!-- Login Form -->
         <form class="space-y-5" @submit.prevent="handleSubmit">
-          <!-- Full Name (Register Mode Only) -->
-          <div v-if="isRegisterMode">
-            <label for="name" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
-              Full Name
-            </label>
-            <input
-              id="name"
-              v-model="name"
-              type="text"
-              placeholder="e.g. Sokha Chan"
-              class="w-full px-4 py-3.5 rounded-xl bg-stone-50/60 border border-slate-200 text-sm text-[#2D3748] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#BAE6FD] focus:border-sky-300 transition"
-              required
-            />
-          </div>
-
           <!-- University Email Field -->
           <div>
             <label for="email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
@@ -117,7 +84,7 @@ async function handleSubmit(): Promise<void> {
               id="email"
               v-model="email"
               type="email"
-              placeholder="student.name@institution.edu"
+              placeholder="student.name@itc.edu.kh"
               class="w-full px-4 py-3.5 rounded-xl bg-stone-50/60 border border-slate-200 text-sm text-[#2D3748] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#BAE6FD] focus:border-sky-300 transition"
               required
             />
@@ -147,37 +114,20 @@ async function handleSubmit(): Promise<void> {
             :disabled="isLoading"
             class="w-full mt-2 bg-[#BAE6FD] hover:bg-[#A5D8F3] active:bg-[#92cdf0] text-[#2D3748] font-bold text-sm py-3.5 px-6 rounded-xl shadow-sm transition duration-150 ease-in-out flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
-            <span>
-              {{
-                isLoading
-                  ? isRegisterMode
-                    ? 'Creating Account...'
-                    : 'Signing In...'
-                  : isRegisterMode
-                    ? 'Create Account'
-                    : 'Sign In'
-              }}
-            </span>
+            <span>{{ isLoading ? 'Signing In...' : 'Sign In' }}</span>
             <svg class="w-4 h-4 text-[#2D3748]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
             </svg>
           </button>
         </form>
 
-        <!-- Toggle Sign In / Register -->
-        <div class="mt-6 text-center text-xs text-slate-500">
-          <span>{{ isRegisterMode ? 'Already have an account?' : 'New student?' }}</span>
-          <button
-            type="button"
-            class="ml-1 text-sky-600 hover:text-sky-700 font-semibold cursor-pointer"
-            @click="toggleMode"
-          >
-            {{ isRegisterMode ? 'Sign In' : 'Create Student Account' }}
-          </button>
-        </div>
+        <!-- Account creation note (admin-only per Story 11) -->
+        <p class="mt-6 text-center text-xs text-slate-500">
+          Need an account? Contact your department coordinator.
+        </p>
 
         <!-- Security / Academic footnote inside card -->
-        <p class="text-center text-[11px] text-slate-400 mt-6 leading-relaxed">
+        <p class="text-center text-[11px] text-slate-400 mt-4 leading-relaxed">
           Protected by JWT Authentication &amp; Academic Affairs Role-Based Access Control.
         </p>
       </div>

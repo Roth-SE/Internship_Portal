@@ -4,7 +4,6 @@ import type { User } from '../types';
 import { clearStoredToken, getStoredToken, setStoredToken } from '../service/api';
 import {
   login as loginRequest,
-  register as registerRequest,
   me as meRequest,
 } from '../service/authService';
 import { useApplicationStore } from './applicationStore';
@@ -20,14 +19,6 @@ export const useAuthStore = defineStore('auth', () => {
 
   const login = async (email: string, password: string): Promise<User> => {
     const res = await loginRequest(email, password);
-    setStoredToken(res.accessToken);
-    token.value = res.accessToken;
-    user.value = res.user;
-    return res.user;
-  };
-
-  const register = async (name: string, email: string, password: string): Promise<User> => {
-    const res = await registerRequest(name, email, password);
     setStoredToken(res.accessToken);
     token.value = res.accessToken;
     user.value = res.user;
@@ -71,7 +62,6 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isAdmin,
     login,
-    register,
     hydrate,
     logout,
   };

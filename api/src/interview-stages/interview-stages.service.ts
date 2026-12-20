@@ -16,7 +16,7 @@ export class InterviewStagesService {
     if(!application){
       throw new NotFoundException('Application not found');
     }
-    if(application.userId !== user.sub && user.role !== Role.ADMIN){
+    if(application.userId !== user.sub){
       throw new ForbiddenException('You do not have the permission to create the interview stage for this application');
     }
     return this.prisma.interviewStage.create({
@@ -52,7 +52,10 @@ export class InterviewStagesService {
   }
 
   async update(id: number, updateInterviewStageDto: UpdateInterviewStageDto, user: JwtPayload) {
-    await this.findOne(id, user);
+    const stage = await this.findOne(id, user);
+    if(stage.application.userId !== user.sub){
+      throw new ForbiddenException('Only the student owner can modify this interview stage');
+    }
     return this.prisma.interviewStage.update({
       where: { id },
       data: {
@@ -65,7 +68,10 @@ export class InterviewStagesService {
   }
 
   async remove(id: number, user: JwtPayload) {
-    await this.findOne(id, user);
+    const stage = await this.findOne(id, user);
+    if(stage.application.userId !== user.sub){
+      throw new ForbiddenException('Only the student owner can delete this interview stage');
+    }
     return this.prisma.interviewStage.delete({
       where: { id },
     });

@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import NavBar from '../components/NavBar.vue';
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useApplicationStore } from '../store/applicationStore';
 import { useAuthStore } from '../store/authStore';
-import { HIRING_STATUS_LABELS, type Application, type CreditStatus, type HiringStatus } from '../types';
+import { createUser } from '../service/userService';
+import {
+  HIRING_STATUS_LABELS,
+  type Application,
+  type CreateUserDto,
+  type CreditStatus,
+  type HiringStatus,
+} from '../types';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -26,6 +33,63 @@ const searchTerm = ref<string>('');
 
 // IDs of rows currently fading out before deletion
 const removingIds = ref<number[]>([]);
+
+// Admin-only student registration modal state (Story 11)
+const isRegisterModalOpen = ref<boolean>(false);
+const isRegistering = ref<boolean>(false);
+const registerError = ref<string>('');
+const registerSuccess = ref<string>('');
+let successTimer: ReturnType<typeof setTimeout> | undefined;
+
+const studentForm = reactive<CreateUserDto>({
+  name: '',
+  email: '',
+  password: '',
+});
+
+function openRegisterModal(): void {
+  registerError.value = '';
+  isRegisterModalOpen.value = true;
+}
+
+function resetStudentForm(): void {
+  studentForm.name = '';
+  studentForm.email = '';
+  studentForm.password = '';
+  registerError.value = '';
+}
+
+function closeRegisterModal(): void {
+  isRegisterModalOpen.value = false;
+  resetStudentForm();
+}
+
+async function handleRegisterStudent(): Promise<void> {
+  registerError.value = '';
+  const name = studentForm.name.trim();
+  const email = studentForm.email.trim();
+  const password = studentForm.password;
+
+  if (!name || !email || password.length < 6) {
+    registerError.value = 'Please enter a full name, valid email, and password (at least 6 characters).';
+    return;
+  }
+
+  isRegistering.value = true;
+  try {
+    const created = await createUser({ name, email, password });
+    closeRegisterModal();
+    registerSuccess.value = `Student account created for ${created.name} (${created.email}). They can sign in immediately.`;
+    if (successTimer) clearTimeout(successTimer);
+    successTimer = setTimeout(() => {
+      registerSuccess.value = '';
+    }, 6000);
+  } catch (err) {
+    registerError.value = err instanceof Error ? err.message : 'Failed to create student account.';
+  } finally {
+    isRegistering.value = false;
+  }
+}
 
 // Rows whose company name contains the search text (case-insensitive)
 const filteredApplications = computed<Application[]>(() => {
@@ -97,6 +161,45 @@ function creditSelectClass(status: CreditStatus): string {
     <main class="w-full pt-16 bg-canvas flex-1">
       <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin py-space-xl">
         <div class="flex flex-col w-full">
+          <!-- Page header & Register Student action -->
+          <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-space-md mb-space-lg">
+            <div>
+              <div class="font-label-sm text-label-sm uppercase tracking-wider text-muted-slate mb-1">
+                Coordinator Portal
+              </div>
+              <h1 class="font-headline-xl text-headline-xl text-charcoal tracking-tight">
+                All Student Applications
+              </h1>
+            </div>
+            <button
+              class="bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] font-label-md text-label-md px-5 py-2.5 rounded-xl shadow-[0_4px_14px_rgba(186,230,253,0.45)] transition-all duration-200 flex items-center gap-space-xs active:scale-95 font-medium cursor-pointer"
+              type="button"
+              @click="openRegisterModal"
+            >
+              <span class="material-symbols-outlined text-[19px]">person_add</span>
+              <span>Register Student</span>
+            </button>
+          </div>
+
+          <!-- Success banner after registering a student -->
+          <div
+            v-if="registerSuccess"
+            class="w-full mb-space-lg px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-body-sm font-medium flex items-center justify-between gap-space-sm"
+          >
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
+              <span>{{ registerSuccess }}</span>
+            </div>
+            <button
+              type="button"
+              class="text-emerald-600 hover:text-emerald-800 cursor-pointer flex items-center"
+              aria-label="Dismiss message"
+              @click="registerSuccess = ''"
+            >
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+
           <!-- Search box (filters the table by company name) -->
           <div class="w-full bg-white rounded-2xl shadow-soft border border-border-soft/60 p-4 mb-space-lg">
             <div class="relative w-full">
@@ -189,6 +292,99 @@ function creditSelectClass(status: CreditStatus): string {
         </div>
       </div>
     </main>
+
+    <!-- Register New Student Modal (Admin-only via POST /users) -->
+    <div
+      v-if="isRegisterModalOpen"
+      class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
+      @click.self="closeRegisterModal"
+    >
+      <div class="bg-white rounded-2xl max-w-lg w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Register New Student</h3>
+            <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
+              Create a verified student account so they can sign in to the portal.
+            </p>
+          </div>
+          <button
+            class="text-muted-slate hover:text-charcoal transition-colors flex items-center justify-center cursor-pointer"
+            type="button"
+            aria-label="Close modal"
+            @click="closeRegisterModal"
+          >
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <p
+          v-if="registerError"
+          class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
+        >
+          {{ registerError }}
+        </p>
+
+        <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleRegisterStudent">
+          <div>
+            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-name">
+              Full Name
+            </label>
+            <input
+              id="student-name"
+              v-model="studentForm.name"
+              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
+              placeholder="e.g. Sokha Chan"
+              required
+              type="text"
+            />
+          </div>
+          <div>
+            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-email">
+              University Email
+            </label>
+            <input
+              id="student-email"
+              v-model="studentForm.email"
+              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
+              placeholder="student.name@itc.edu.kh"
+              required
+              type="email"
+            />
+          </div>
+          <div>
+            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-password">
+              Initial Password
+            </label>
+            <input
+              id="student-password"
+              v-model="studentForm.password"
+              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
+              placeholder="At least 6 characters"
+              minlength="6"
+              required
+              type="password"
+            />
+          </div>
+
+          <div class="flex items-center justify-end gap-space-sm pt-space-sm">
+            <button
+              class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg transition-colors cursor-pointer"
+              type="button"
+              @click="closeRegisterModal"
+            >
+              Cancel
+            </button>
+            <button
+              :disabled="isRegistering"
+              class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm transition-colors font-medium disabled:opacity-60 cursor-pointer"
+              type="submit"
+            >
+              {{ isRegistering ? 'Creating...' : 'Create Student Account' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <footer class="w-full bg-canvas py-space-lg mt-space-2xl border-t border-border-soft/60">
       <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-sm">

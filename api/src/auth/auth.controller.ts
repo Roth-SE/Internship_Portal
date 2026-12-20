@@ -11,18 +11,14 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
 import type { JwtPayload } from './types/jwt-payload';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Public()
-  @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
-  }
+  // Public self-registration is intentionally disabled (Story 11);
+  // only ADMIN users can register new student accounts via POST /users.
 
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })

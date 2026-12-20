@@ -8,14 +8,14 @@ const prisma = new PrismaClient({ adapter });
 
 async function main() {
   // 1. Seed Users with Argon2id hashes (update password too so existing plain-text/scrypt rows are upgraded)
-  const studentPasswordHash = await argon2.hash('studentPassword123');
-  const coordinatorPasswordHash = await argon2.hash('coordinatorPassword123');
+  const studentPasswordHash = await argon2.hash('itc123');
+  const coordinatorPasswordHash = await argon2.hash('itc123456');
 
   const student = await prisma.user.upsert({
-    where: { email: 'sokha.chan@institution.edu' },
+    where: { email: 'sokha.chan@itc.edu.kh' },
     update: { password: studentPasswordHash },
     create: {
-      email: 'sokha.chan@institution.edu',
+      email: 'sokha.chan@itc.edu.kh',
       password: studentPasswordHash,
       name: 'Sokha Chan',
       role: 'STUDENT',
@@ -23,10 +23,10 @@ async function main() {
   });
 
   await prisma.user.upsert({
-    where: { email: 'coordinator@institution.edu' },
+    where: { email: 'coordinator@itc.edu.kh' },
     update: { password: coordinatorPasswordHash },
     create: {
-      email: 'coordinator@institution.edu',
+      email: 'coordinator@itc.edu.kh',
       password: coordinatorPasswordHash,
       name: 'Dr. Dara Coordinator',
       role: 'ADMIN',
