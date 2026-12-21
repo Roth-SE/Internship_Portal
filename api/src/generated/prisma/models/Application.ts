@@ -46,6 +46,7 @@ export type ApplicationMinAggregateOutputType = {
   userId: number | null
   companyId: number | null
   academicTerm: string | null
+  duration: string | null
 }
 
 export type ApplicationMaxAggregateOutputType = {
@@ -56,6 +57,7 @@ export type ApplicationMaxAggregateOutputType = {
   userId: number | null
   companyId: number | null
   academicTerm: string | null
+  duration: string | null
 }
 
 export type ApplicationCountAggregateOutputType = {
@@ -66,6 +68,7 @@ export type ApplicationCountAggregateOutputType = {
   userId: number
   companyId: number
   academicTerm: number
+  duration: number
   _all: number
 }
 
@@ -90,6 +93,7 @@ export type ApplicationMinAggregateInputType = {
   userId?: true
   companyId?: true
   academicTerm?: true
+  duration?: true
 }
 
 export type ApplicationMaxAggregateInputType = {
@@ -100,6 +104,7 @@ export type ApplicationMaxAggregateInputType = {
   userId?: true
   companyId?: true
   academicTerm?: true
+  duration?: true
 }
 
 export type ApplicationCountAggregateInputType = {
@@ -110,6 +115,7 @@ export type ApplicationCountAggregateInputType = {
   userId?: true
   companyId?: true
   academicTerm?: true
+  duration?: true
   _all?: true
 }
 
@@ -207,6 +213,7 @@ export type ApplicationGroupByOutputType = {
   userId: number
   companyId: number
   academicTerm: string | null
+  duration: string | null
   _count: ApplicationCountAggregateOutputType | null
   _avg: ApplicationAvgAggregateOutputType | null
   _sum: ApplicationSumAggregateOutputType | null
@@ -240,6 +247,7 @@ export type ApplicationWhereInput = {
   userId?: Prisma.IntFilter<"Application"> | number
   companyId?: Prisma.IntFilter<"Application"> | number
   academicTerm?: Prisma.StringNullableFilter<"Application"> | string | null
+  duration?: Prisma.StringNullableFilter<"Application"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
   interviewStages?: Prisma.InterviewStageListRelationFilter
@@ -253,6 +261,7 @@ export type ApplicationOrderByWithRelationInput = {
   userId?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   academicTerm?: Prisma.SortOrderInput | Prisma.SortOrder
+  duration?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   company?: Prisma.CompanyOrderByWithRelationInput
   interviewStages?: Prisma.InterviewStageOrderByRelationAggregateInput
@@ -269,6 +278,7 @@ export type ApplicationWhereUniqueInput = Prisma.AtLeast<{
   userId?: Prisma.IntFilter<"Application"> | number
   companyId?: Prisma.IntFilter<"Application"> | number
   academicTerm?: Prisma.StringNullableFilter<"Application"> | string | null
+  duration?: Prisma.StringNullableFilter<"Application"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
   interviewStages?: Prisma.InterviewStageListRelationFilter
@@ -282,6 +292,7 @@ export type ApplicationOrderByWithAggregationInput = {
   userId?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   academicTerm?: Prisma.SortOrderInput | Prisma.SortOrder
+  duration?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ApplicationCountOrderByAggregateInput
   _avg?: Prisma.ApplicationAvgOrderByAggregateInput
   _max?: Prisma.ApplicationMaxOrderByAggregateInput
@@ -300,6 +311,7 @@ export type ApplicationScalarWhereWithAggregatesInput = {
   userId?: Prisma.IntWithAggregatesFilter<"Application"> | number
   companyId?: Prisma.IntWithAggregatesFilter<"Application"> | number
   academicTerm?: Prisma.StringNullableWithAggregatesFilter<"Application"> | string | null
+  duration?: Prisma.StringNullableWithAggregatesFilter<"Application"> | string | null
 }
 
 export type ApplicationCreateInput = {
@@ -307,6 +319,7 @@ export type ApplicationCreateInput = {
   status?: $Enums.HiringStatus
   creditStatus?: $Enums.CreditStatus
   academicTerm?: string | null
+  duration?: string | null
   user: Prisma.UserCreateNestedOneWithoutApplicationsInput
   company: Prisma.CompanyCreateNestedOneWithoutApplicationInput
   interviewStages?: Prisma.InterviewStageCreateNestedManyWithoutApplicationInput
@@ -320,6 +333,7 @@ export type ApplicationUncheckedCreateInput = {
   userId: number
   companyId: number
   academicTerm?: string | null
+  duration?: string | null
   interviewStages?: Prisma.InterviewStageUncheckedCreateNestedManyWithoutApplicationInput
 }
 
@@ -328,6 +342,7 @@ export type ApplicationUpdateInput = {
   status?: Prisma.EnumHiringStatusFieldUpdateOperationsInput | $Enums.HiringStatus
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutApplicationsNestedInput
   company?: Prisma.CompanyUpdateOneRequiredWithoutApplicationNestedInput
   interviewStages?: Prisma.InterviewStageUpdateManyWithoutApplicationNestedInput
@@ -341,6 +356,7 @@ export type ApplicationUncheckedUpdateInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   companyId?: Prisma.IntFieldUpdateOperationsInput | number
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewStages?: Prisma.InterviewStageUncheckedUpdateManyWithoutApplicationNestedInput
 }
 
@@ -352,6 +368,7 @@ export type ApplicationCreateManyInput = {
   userId: number
   companyId: number
   academicTerm?: string | null
+  duration?: string | null
 }
 
 export type ApplicationUpdateManyMutationInput = {
@@ -359,6 +376,7 @@ export type ApplicationUpdateManyMutationInput = {
   status?: Prisma.EnumHiringStatusFieldUpdateOperationsInput | $Enums.HiringStatus
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ApplicationUncheckedUpdateManyInput = {
@@ -369,6 +387,7 @@ export type ApplicationUncheckedUpdateManyInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   companyId?: Prisma.IntFieldUpdateOperationsInput | number
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ApplicationListRelationFilter = {
@@ -389,6 +408,7 @@ export type ApplicationCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   academicTerm?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
 }
 
 export type ApplicationAvgOrderByAggregateInput = {
@@ -405,6 +425,7 @@ export type ApplicationMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   academicTerm?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
 }
 
 export type ApplicationMinOrderByAggregateInput = {
@@ -415,6 +436,7 @@ export type ApplicationMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   academicTerm?: Prisma.SortOrder
+  duration?: Prisma.SortOrder
 }
 
 export type ApplicationSumOrderByAggregateInput = {
@@ -520,10 +542,6 @@ export type EnumCreditStatusFieldUpdateOperationsInput = {
   set?: $Enums.CreditStatus
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type ApplicationCreateNestedOneWithoutInterviewStagesInput = {
   create?: Prisma.XOR<Prisma.ApplicationCreateWithoutInterviewStagesInput, Prisma.ApplicationUncheckedCreateWithoutInterviewStagesInput>
   connectOrCreate?: Prisma.ApplicationCreateOrConnectWithoutInterviewStagesInput
@@ -543,6 +561,7 @@ export type ApplicationCreateWithoutUserInput = {
   status?: $Enums.HiringStatus
   creditStatus?: $Enums.CreditStatus
   academicTerm?: string | null
+  duration?: string | null
   company: Prisma.CompanyCreateNestedOneWithoutApplicationInput
   interviewStages?: Prisma.InterviewStageCreateNestedManyWithoutApplicationInput
 }
@@ -554,6 +573,7 @@ export type ApplicationUncheckedCreateWithoutUserInput = {
   creditStatus?: $Enums.CreditStatus
   companyId: number
   academicTerm?: string | null
+  duration?: string | null
   interviewStages?: Prisma.InterviewStageUncheckedCreateNestedManyWithoutApplicationInput
 }
 
@@ -594,6 +614,7 @@ export type ApplicationScalarWhereInput = {
   userId?: Prisma.IntFilter<"Application"> | number
   companyId?: Prisma.IntFilter<"Application"> | number
   academicTerm?: Prisma.StringNullableFilter<"Application"> | string | null
+  duration?: Prisma.StringNullableFilter<"Application"> | string | null
 }
 
 export type ApplicationCreateWithoutCompanyInput = {
@@ -601,6 +622,7 @@ export type ApplicationCreateWithoutCompanyInput = {
   status?: $Enums.HiringStatus
   creditStatus?: $Enums.CreditStatus
   academicTerm?: string | null
+  duration?: string | null
   user: Prisma.UserCreateNestedOneWithoutApplicationsInput
   interviewStages?: Prisma.InterviewStageCreateNestedManyWithoutApplicationInput
 }
@@ -612,6 +634,7 @@ export type ApplicationUncheckedCreateWithoutCompanyInput = {
   creditStatus?: $Enums.CreditStatus
   userId: number
   academicTerm?: string | null
+  duration?: string | null
   interviewStages?: Prisma.InterviewStageUncheckedCreateNestedManyWithoutApplicationInput
 }
 
@@ -646,6 +669,7 @@ export type ApplicationCreateWithoutInterviewStagesInput = {
   status?: $Enums.HiringStatus
   creditStatus?: $Enums.CreditStatus
   academicTerm?: string | null
+  duration?: string | null
   user: Prisma.UserCreateNestedOneWithoutApplicationsInput
   company: Prisma.CompanyCreateNestedOneWithoutApplicationInput
 }
@@ -658,6 +682,7 @@ export type ApplicationUncheckedCreateWithoutInterviewStagesInput = {
   userId: number
   companyId: number
   academicTerm?: string | null
+  duration?: string | null
 }
 
 export type ApplicationCreateOrConnectWithoutInterviewStagesInput = {
@@ -681,6 +706,7 @@ export type ApplicationUpdateWithoutInterviewStagesInput = {
   status?: Prisma.EnumHiringStatusFieldUpdateOperationsInput | $Enums.HiringStatus
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutApplicationsNestedInput
   company?: Prisma.CompanyUpdateOneRequiredWithoutApplicationNestedInput
 }
@@ -693,6 +719,7 @@ export type ApplicationUncheckedUpdateWithoutInterviewStagesInput = {
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   companyId?: Prisma.IntFieldUpdateOperationsInput | number
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ApplicationCreateManyUserInput = {
@@ -702,6 +729,7 @@ export type ApplicationCreateManyUserInput = {
   creditStatus?: $Enums.CreditStatus
   companyId: number
   academicTerm?: string | null
+  duration?: string | null
 }
 
 export type ApplicationUpdateWithoutUserInput = {
@@ -709,6 +737,7 @@ export type ApplicationUpdateWithoutUserInput = {
   status?: Prisma.EnumHiringStatusFieldUpdateOperationsInput | $Enums.HiringStatus
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   company?: Prisma.CompanyUpdateOneRequiredWithoutApplicationNestedInput
   interviewStages?: Prisma.InterviewStageUpdateManyWithoutApplicationNestedInput
 }
@@ -720,6 +749,7 @@ export type ApplicationUncheckedUpdateWithoutUserInput = {
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   companyId?: Prisma.IntFieldUpdateOperationsInput | number
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewStages?: Prisma.InterviewStageUncheckedUpdateManyWithoutApplicationNestedInput
 }
 
@@ -730,6 +760,7 @@ export type ApplicationUncheckedUpdateManyWithoutUserInput = {
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   companyId?: Prisma.IntFieldUpdateOperationsInput | number
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ApplicationCreateManyCompanyInput = {
@@ -739,6 +770,7 @@ export type ApplicationCreateManyCompanyInput = {
   creditStatus?: $Enums.CreditStatus
   userId: number
   academicTerm?: string | null
+  duration?: string | null
 }
 
 export type ApplicationUpdateWithoutCompanyInput = {
@@ -746,6 +778,7 @@ export type ApplicationUpdateWithoutCompanyInput = {
   status?: Prisma.EnumHiringStatusFieldUpdateOperationsInput | $Enums.HiringStatus
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutApplicationsNestedInput
   interviewStages?: Prisma.InterviewStageUpdateManyWithoutApplicationNestedInput
 }
@@ -757,6 +790,7 @@ export type ApplicationUncheckedUpdateWithoutCompanyInput = {
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interviewStages?: Prisma.InterviewStageUncheckedUpdateManyWithoutApplicationNestedInput
 }
 
@@ -767,6 +801,7 @@ export type ApplicationUncheckedUpdateManyWithoutCompanyInput = {
   creditStatus?: Prisma.EnumCreditStatusFieldUpdateOperationsInput | $Enums.CreditStatus
   userId?: Prisma.IntFieldUpdateOperationsInput | number
   academicTerm?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  duration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -808,6 +843,7 @@ export type ApplicationSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   userId?: boolean
   companyId?: boolean
   academicTerm?: boolean
+  duration?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   interviewStages?: boolean | Prisma.Application$interviewStagesArgs<ExtArgs>
@@ -822,6 +858,7 @@ export type ApplicationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   userId?: boolean
   companyId?: boolean
   academicTerm?: boolean
+  duration?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["application"]>
@@ -834,6 +871,7 @@ export type ApplicationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   userId?: boolean
   companyId?: boolean
   academicTerm?: boolean
+  duration?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["application"]>
@@ -846,9 +884,10 @@ export type ApplicationSelectScalar = {
   userId?: boolean
   companyId?: boolean
   academicTerm?: boolean
+  duration?: boolean
 }
 
-export type ApplicationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "position" | "status" | "creditStatus" | "userId" | "companyId" | "academicTerm", ExtArgs["result"]["application"]>
+export type ApplicationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "position" | "status" | "creditStatus" | "userId" | "companyId" | "academicTerm" | "duration", ExtArgs["result"]["application"]>
 export type ApplicationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
@@ -879,6 +918,7 @@ export type $ApplicationPayload<ExtArgs extends runtime.Types.Extensions.Interna
     userId: number
     companyId: number
     academicTerm: string | null
+    duration: string | null
   }, ExtArgs["result"]["application"]>
   composites: {}
 }
@@ -1312,6 +1352,7 @@ export interface ApplicationFieldRefs {
   readonly userId: Prisma.FieldRef<"Application", 'Int'>
   readonly companyId: Prisma.FieldRef<"Application", 'Int'>
   readonly academicTerm: Prisma.FieldRef<"Application", 'String'>
+  readonly duration: Prisma.FieldRef<"Application", 'String'>
 }
     
 

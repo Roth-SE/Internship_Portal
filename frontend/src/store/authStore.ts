@@ -8,6 +8,7 @@ import {
 } from '../service/authService';
 import { useApplicationStore } from './applicationStore';
 import { useCompanyStore } from './companyStore';
+import { useReminderStore } from './reminderStore';
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(getStoredToken());
@@ -32,6 +33,7 @@ export const useAuthStore = defineStore('auth', () => {
     hydratePromise = null;
     useApplicationStore().reset();
     useCompanyStore().reset();
+    useReminderStore().reset();
   };
 
   const hydrate = async (): Promise<void> => {

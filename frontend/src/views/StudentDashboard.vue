@@ -6,8 +6,16 @@ import { useApplicationStore } from '../store/applicationStore';
 import { useCompanyStore } from '../store/companyStore';
 import { useAuthStore } from '../store/authStore';
 import {
+  useReminderStore,
+  formatReminderRelativeTime,
+  getReminderUrgency,
+} from '../store/reminderStore';
+import {
+  ACADEMIC_TERMS,
+  DURATION_OPTIONS,
   HIRING_STATUS_LABELS,
   CREDIT_STATUS_LABELS,
+  type CreateApplicationDto,
   type HiringStatus,
   type CreditStatus,
 } from '../types';
@@ -17,20 +25,29 @@ interface ApplicationForm {
   position: string;
   status: HiringStatus;
   academicTerm: string;
+  duration: string;
 }
 
 const router = useRouter();
 const authStore = useAuthStore();
 const appStore = useApplicationStore();
 const companyStore = useCompanyStore();
+const reminderStore = useReminderStore();
 
 const applications = computed(() => appStore.applications);
-const companies = computed(() => companyStore.companies);
+const approvedCompanies = computed(() =>
+  companyStore.companies.filter((c) => c.status === 'APPROVED')
+);
+const bannerReminder = computed(() => reminderStore.bannerReminder);
+const bannerUrgency = computed(() =>
+  bannerReminder.value ? getReminderUrgency(bannerReminder.value.scheduledDate) : 'later'
+);
 
 onMounted(async () => {
   await Promise.all([
     appStore.fetchApplications(),
     companyStore.fetchCompanies(),
+    reminderStore.fetchReminders(),
   ]);
 });
 
@@ -58,13 +75,14 @@ const form = reactive<ApplicationForm>({
   companyId: 0,
   position: '',
   status: 'APPLIED',
-  academicTerm: 'Fall 2026',
+  academicTerm: ACADEMIC_TERMS[0],
+  duration: '',
 });
 
 function openModal(): void {
   submitError.value = '';
-  if (form.companyId === 0 && companies.value.length > 0) {
-    form.companyId = companies.value[0].id;
+  if (form.companyId === 0 && approvedCompanies.value.length > 0) {
+    form.companyId = approvedCompanies.value[0].id;
   }
   isModalOpen.value = true;
 }
@@ -74,11 +92,17 @@ function closeModal(): void {
   resetForm();
 }
 
+function goToCompanyDirectory(): void {
+  closeModal();
+  router.push('/companies');
+}
+
 function resetForm(): void {
-  form.companyId = companies.value[0]?.id ?? 0;
+  form.companyId = approvedCompanies.value[0]?.id ?? 0;
   form.position = '';
   form.status = 'APPLIED';
-  form.academicTerm = 'Fall 2026';
+  form.academicTerm = ACADEMIC_TERMS[0];
+  form.duration = '';
   submitError.value = '';
 }
 
@@ -92,12 +116,17 @@ async function handleSaveApplication(): Promise<void> {
   isSubmitting.value = true;
   try {
     // userId is assigned automatically on the backend from the JWT (req.user.sub)
-    await appStore.addApplication({
+    const payload: CreateApplicationDto = {
       companyId: form.companyId,
       position: form.position.trim(),
       status: form.status,
       academicTerm: form.academicTerm,
-    });
+    };
+    const duration = form.duration.trim();
+    if (duration) {
+      payload.duration = duration;
+    }
+    await appStore.addApplication(payload);
     closeModal();
   } catch (err) {
     submitError.value = err instanceof Error ? err.message : 'Failed to save application.';
@@ -153,22 +182,70 @@ function getCreditBadgeClass(status: CreditStatus): string {
     <main class="w-full pt-20 flex-1">
       <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin py-space-xl">
         <div class="flex flex-col w-full">
-          <!-- Alert Notification -->
-          <section class="w-full mb-space-xl">
-            <div class="w-full bg-[#FFF7EE] border border-[#FDE3CE] rounded-2xl p-space-md md:p-space-lg flex items-center justify-between shadow-[0_4px_20px_-2px_rgba(249,115,22,0.05)]">
-              <div class="flex items-center gap-space-md">
-                <div class="w-10 h-10 rounded-xl bg-[#FEEADB] flex items-center justify-center shrink-0 text-[#C25E1A]">
+          <!-- Dismissible Upcoming Deadline Alert Banner -->
+          <section v-if="bannerReminder" class="w-full mb-space-xl">
+            <div
+              class="w-full border rounded-2xl p-space-md md:p-space-lg flex items-center justify-between gap-space-md shadow-[0_4px_20px_-2px_rgba(249,115,22,0.05)]"
+              :class="
+                bannerUrgency === 'urgent'
+                  ? 'bg-rose-50 border-rose-200'
+                  : 'bg-[#FFF7EE] border-[#FDE3CE]'
+              "
+            >
+              <div class="flex items-center gap-space-md min-w-0">
+                <div
+                  class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  :class="
+                    bannerUrgency === 'urgent'
+                      ? 'bg-rose-100 text-rose-700'
+                      : 'bg-[#FEEADB] text-[#C25E1A]'
+                  "
+                >
                   <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">notifications_active</span>
                 </div>
-                <div class="flex flex-col">
-                  <span class="font-label-sm text-label-sm text-[#C25E1A] uppercase tracking-wider font-semibold">Scheduled Event</span>
-                  <p class="font-body-md text-body-md text-[#7C4018]">
-                    Reminder: Keep your interview stages and application statuses up to date.
+                <div class="flex flex-col min-w-0">
+                  <span
+                    class="font-label-sm text-label-sm uppercase tracking-wider font-semibold"
+                    :class="bannerUrgency === 'urgent' ? 'text-rose-700' : 'text-[#C25E1A]'"
+                  >
+                    {{ bannerUrgency === 'urgent' ? 'Urgent Deadline' : 'Upcoming Event' }}
+                  </span>
+                  <p
+                    class="font-body-md text-body-md truncate"
+                    :class="bannerUrgency === 'urgent' ? 'text-rose-900' : 'text-[#7C4018]'"
+                  >
+                    Upcoming: {{ bannerReminder.stageName }} at
+                    {{ bannerReminder.application?.company?.companyName ?? `Application #${bannerReminder.applicationId}` }}
+                    — {{ formatReminderRelativeTime(bannerReminder.scheduledDate) }}
                   </p>
                 </div>
               </div>
-              <div class="hidden sm:flex items-center gap-space-xs text-[#A75218]">
-                <span class="font-label-sm text-label-sm tracking-wide bg-[#FEEADB]/80 px-2.5 py-1 rounded-full">Academic Term</span>
+              <div class="flex items-center gap-space-xs shrink-0">
+                <button
+                  type="button"
+                  class="font-label-sm text-label-sm px-3 py-1.5 rounded-lg border transition-colors cursor-pointer whitespace-nowrap"
+                  :class="
+                    bannerUrgency === 'urgent'
+                      ? 'bg-white text-rose-700 border-rose-200 hover:bg-rose-100/60'
+                      : 'bg-white text-[#A75218] border-[#FDE3CE] hover:bg-[#FEEADB]/60'
+                  "
+                  @click="reminderStore.openDrawer()"
+                >
+                  View all
+                </button>
+                <button
+                  type="button"
+                  class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                  :class="
+                    bannerUrgency === 'urgent'
+                      ? 'text-rose-600 hover:bg-rose-100'
+                      : 'text-[#A75218] hover:bg-[#FEEADB]'
+                  "
+                  aria-label="Dismiss reminder"
+                  @click="reminderStore.dismiss(bannerReminder.id)"
+                >
+                  <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
               </div>
             </div>
           </section>
@@ -242,7 +319,7 @@ function getCreditBadgeClass(status: CreditStatus): string {
                       <td class="py-space-lg px-space-lg">
                         <span class="font-body-md text-body-md text-[#2D3748] font-medium">{{ app.position }}</span>
                         <span class="block font-body-sm text-body-sm text-[#64748B]">
-                          {{ app.academicTerm || 'Academic Placement' }}
+                          {{ app.academicTerm || 'Academic Placement' }}<span v-if="app.duration"> • {{ app.duration }}</span>
                         </span>
                       </td>
                       <td class="py-space-lg px-space-lg">
@@ -327,11 +404,21 @@ function getCreditBadgeClass(status: CreditStatus): string {
               v-model.number="form.companyId"
               class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
             >
-              <option :value="0" disabled>Select a partner company...</option>
-              <option v-for="company in companies" :key="company.id" :value="company.id">
+              <option :value="0" disabled>Select an approved partner company...</option>
+              <option v-for="company in approvedCompanies" :key="company.id" :value="company.id">
                 {{ company.companyName }}
               </option>
             </select>
+            <p class="mt-1.5 text-[12px] text-[#64748B]">
+              Can't find your company?
+              <button
+                type="button"
+                class="text-[#0284C7] hover:underline font-medium cursor-pointer"
+                @click="goToCompanyDirectory"
+              >
+                Request it in the Company Directory
+              </button>
+            </p>
           </div>
           <div>
             <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Position Title</label>
@@ -363,10 +450,23 @@ function getCreditBadgeClass(status: CreditStatus): string {
                 v-model="form.academicTerm"
                 class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
               >
-                <option value="Fall 2026">Fall 2026</option>
-                <option value="Spring 2027">Spring 2027</option>
+                <option v-for="term in ACADEMIC_TERMS" :key="term" :value="term">
+                  {{ term }}
+                </option>
               </select>
             </div>
+          </div>
+          <div>
+            <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Duration (optional)</label>
+            <select
+              v-model="form.duration"
+              class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
+            >
+              <option value="">Select duration (optional)</option>
+              <option v-for="opt in DURATION_OPTIONS" :key="opt" :value="opt">
+                {{ opt }}
+              </option>
+            </select>
           </div>
         </div>
         <div class="flex items-center justify-end gap-space-sm pt-space-sm">

@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import type { JwtPayload } from '../auth/types/jwt-payload';
-import { Role } from '../generated/prisma/enums.js';
+import { CompanyStatus, Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { UpdateApplicationDto } from './dto/update-application.dto';
@@ -22,10 +22,18 @@ const applicationInclude = {
 export class ApplicationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(createApplicationDto: CreateApplicationDto, userId:number) {
+  async create(createApplicationDto: CreateApplicationDto, userId: number) {
+    const company = await this.prisma.company.findUnique({
+      where: { id: createApplicationDto.companyId },
+    });
+    if (!company || company.status !== CompanyStatus.APPROVED) {
+      throw new BadRequestException('Selected company is not approved for applications');
+    }
+
     return this.prisma.application.create({
-      data: { 
+      data: {
         ...createApplicationDto,
+        duration: createApplicationDto.duration?.trim() || null,
         userId,
       },
       include: applicationInclude,
@@ -61,7 +69,12 @@ export class ApplicationsService {
     }
     return this.prisma.application.update({
       where: { id },
-      data: updateApplicationDto,
+      data: {
+        ...updateApplicationDto,
+        ...(updateApplicationDto.duration !== undefined && {
+          duration: updateApplicationDto.duration.trim() || null,
+        }),
+      },
       include: applicationInclude,
     });
   }

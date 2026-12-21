@@ -35,3 +35,12 @@ export const CreditStatus = {
 } as const
 
 export type CreditStatus = (typeof CreditStatus)[keyof typeof CreditStatus]
+
+
+export const CompanyStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type CompanyStatus = (typeof CompanyStatus)[keyof typeof CompanyStatus]

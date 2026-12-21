@@ -1,7 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './types/jwt-payload';
 
@@ -52,6 +53,27 @@ export class AuthService {
       throw new UnauthorizedException('User no longer exists');
     }
     return user;
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User no longer exists');
+    }
+
+    const valid = await argon2.verify(user.password, dto.currentPassword);
+    if (!valid) {
+      // Return 400 (not 401) so the frontend does not treat it as an expired session
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const hashedPassword = await argon2.hash(dto.newPassword);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
+
+    return { message: 'Password updated successfully' };
   }
 
   private signToken(user: { id: number; email: string; role: JwtPayload['role'] }) {

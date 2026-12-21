@@ -4,6 +4,7 @@ import NavBar from '../components/NavBar.vue';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useAuthStore } from '../store/authStore';
 import { useApplicationStore } from '../store/applicationStore';
+import { useReminderStore } from '../store/reminderStore';
 import { fetchApplicationById, updateApplication } from '../service/applicationService';
 import { createInterviewStage, deleteInterviewStage } from '../service/interviewStageService';
 import {
@@ -17,6 +18,7 @@ const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const appStore = useApplicationStore();
+const reminderStore = useReminderStore();
 const applicationId = computed<number>(() => Number(route.params.id));
 
 function handleLogout(): void {
@@ -79,6 +81,9 @@ async function deleteStage(id: number): Promise<void> {
   try {
     await deleteInterviewStage(id);
     stages.value = stages.value.filter((stage) => stage.id !== id);
+    if (!authStore.isAdmin) {
+      await reminderStore.fetchReminders();
+    }
   } catch (err) {
     console.error('Failed to delete stage:', err);
   }
@@ -124,6 +129,9 @@ async function addStage(): Promise<void> {
     stages.value.push(created);
     newStageName.value = '';
     newStageDate.value = '';
+    if (!authStore.isAdmin) {
+      await reminderStore.fetchReminders();
+    }
   } catch (err) {
     console.error('Failed to add stage:', err);
   } finally {
@@ -177,7 +185,7 @@ async function addStage(): Promise<void> {
                   <p class="font-body-lg text-body-lg text-[#64748B]">{{ application.position }}</p>
                   <div class="flex items-center gap-space-sm mt-space-xs text-[#64748B] font-body-sm text-body-sm">
                     <span class="material-symbols-outlined text-[16px]">location_on</span>
-                    <span>{{ application.company?.industry ?? 'Partner Organization' }} • {{ application.academicTerm || 'Internship Placement' }}</span>
+                    <span>{{ application.company?.industry ?? 'Partner Organization' }} • {{ application.academicTerm || 'Internship Placement' }}<span v-if="application.duration"> • {{ application.duration }}</span></span>
                   </div>
                 </div>
                 <!-- Department Credit Approval Badge -->

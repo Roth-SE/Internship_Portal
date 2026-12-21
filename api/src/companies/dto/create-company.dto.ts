@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsUrl } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUrl } from 'class-validator';
 
 export class CreateCompanyDto {
   @IsString()
@@ -9,7 +9,7 @@ export class CreateCompanyDto {
   @IsNotEmpty()
   industry: string;
 
+  @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
-  @IsNotEmpty()
-  websiteUrl: string;
+  websiteUrl?: string;
 }

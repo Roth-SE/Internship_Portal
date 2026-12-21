@@ -88,7 +88,9 @@ export const CompanyScalarFieldEnum = {
   id: 'id',
   companyName: 'companyName',
   industry: 'industry',
-  websiteUrl: 'websiteUrl'
+  websiteUrl: 'websiteUrl',
+  status: 'status',
+  requestedById: 'requestedById'
 } as const
 
 export type CompanyScalarFieldEnum = (typeof CompanyScalarFieldEnum)[keyof typeof CompanyScalarFieldEnum]
@@ -101,7 +103,8 @@ export const ApplicationScalarFieldEnum = {
   creditStatus: 'creditStatus',
   userId: 'userId',
   companyId: 'companyId',
-  academicTerm: 'academicTerm'
+  academicTerm: 'academicTerm',
+  duration: 'duration'
 } as const
 
 export type ApplicationScalarFieldEnum = (typeof ApplicationScalarFieldEnum)[keyof typeof ApplicationScalarFieldEnum]

@@ -12,6 +12,12 @@ export type HiringStatus =
 
 export type CreditStatus = 'APPROVED' | 'PENDING';
 
+export type CompanyStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface MessageResponse {
+  message: string;
+}
+
 export interface User {
   id: number;
   email: string;
@@ -34,7 +40,10 @@ export interface Company {
   id: number;
   companyName: string;
   industry: string;
-  websiteUrl: string;
+  websiteUrl?: string | null;
+  status: CompanyStatus;
+  requestedById?: number | null;
+  requestedBy?: User | null;
 }
 
 export interface InterviewStage {
@@ -42,6 +51,7 @@ export interface InterviewStage {
   stageName: string;
   scheduledDate: string;
   applicationId: number;
+  application?: Application;
 }
 
 export interface Application {
@@ -52,6 +62,7 @@ export interface Application {
   userId: number;
   companyId: number;
   academicTerm?: string | null;
+  duration?: string | null;
   company?: Company;
   user?: User;
   interviewStages?: InterviewStage[];
@@ -61,8 +72,10 @@ export interface Application {
 export interface CreateCompanyDto {
   companyName: string;
   industry: string;
-  websiteUrl: string;
+  websiteUrl?: string;
 }
+
+export type RequestCompanyDto = CreateCompanyDto;
 
 export type UpdateCompanyDto = Partial<CreateCompanyDto>;
 
@@ -72,6 +85,7 @@ export interface CreateApplicationDto {
   companyId: number;
   status?: HiringStatus;
   academicTerm?: string;
+  duration?: string;
 }
 
 export interface UpdateApplicationDto extends Partial<CreateApplicationDto> {
@@ -98,3 +112,22 @@ export const CREDIT_STATUS_LABELS: Record<CreditStatus, string> = {
   APPROVED: 'Approved',
   PENDING: 'Pending',
 };
+
+export const COMPANY_STATUS_LABELS: Record<CompanyStatus, string> = {
+  PENDING: 'Pending',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+};
+
+export const ACADEMIC_TERMS = [
+  'Semester 1 (2026–2027)',
+  'Semester 2 (2026–2027)',
+  'Summer 2027',
+] as const;
+
+export const DURATION_OPTIONS = [
+  '1 month',
+  '2 months',
+  '3 months',
+  '6 months',
+] as const;

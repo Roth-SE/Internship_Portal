@@ -16,27 +16,35 @@ Content-Type: application/json
   "password": "password123"
 }
 
-### Login as Student
+### Login as Student (seeded ITC account)
 # @name loginStudent
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "student1@itc.edu.kh",
-  "password": "password123"
+  "email": "sokha.chan@itc.edu.kh",
+  "password": "itc123"
 }
 
-### Login as Admin (use your seeded admin email/password)
+### Login as Admin (seeded ITC coordinator account)
 # @name loginAdmin
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "coordinator@institution.edu",
-  "password": "coordinatorPassword123"
+  "email": "coordinator@itc.edu.kh",
+  "password": "itc123456"
 }
 
+### Change own password (authenticated, any role)
+PATCH {{baseUrl}}/auth/change-password
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
 
+{
+  "currentPassword": "itc123",
+  "newPassword": "newPassword123"
+}
 
 ### Verify current user
 GET {{baseUrl}}/auth/me
@@ -46,11 +54,40 @@ Authorization: Bearer {{studentToken}}
 # 1. COMPANIES (/companies)
 ###############################################################################
 
-### Get all companies
+### Get all companies (Students see APPROVED only; Admins see all or filter with ?status=)
 GET {{baseUrl}}/companies
+Authorization: Bearer {{studentToken}}
 
-### Create a company
+### Student requests a new company (status: PENDING)
+POST {{baseUrl}}/companies/request
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "companyName": "Acme Tech Cambodia",
+  "industry": "Software Development",
+  "websiteUrl": "https://acmetech.example.com"
+}
+
+### Student views their own company requests
+GET {{baseUrl}}/companies/my-requests
+Authorization: Bearer {{studentToken}}
+
+### Admin filters pending company requests
+GET {{baseUrl}}/companies?status=PENDING
+Authorization: Bearer {{adminToken}}
+
+### Admin approves a pending company request
+PATCH {{baseUrl}}/companies/5/approve
+Authorization: Bearer {{adminToken}}
+
+### Admin rejects a pending company request
+PATCH {{baseUrl}}/companies/5/reject
+Authorization: Bearer {{adminToken}}
+
+### Create a company (Admin only; approved immediately)
 POST {{baseUrl}}/companies
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -117,16 +154,26 @@ Content-Type: application/json
 ### Get all applications (includes nested company, user, interviewStages)
 GET {{baseUrl}}/applications
 
-### Create an application (uses valid userId & companyId; creditStatus defaults to PENDING)
+### Admin resets a student's password
+PATCH {{baseUrl}}/users/1/reset-password
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "newPassword": "tempPassword123"
+}
+
+### Create an application (uses valid approved companyId; duration is optional)
 POST {{baseUrl}}/applications
+Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
 {
   "position": "Backend NestJS Intern",
-  "userId": 1,
   "companyId": 1,
   "status": "APPLIED",
-  "academicTerm": "Fall 2026"
+  "academicTerm": "Semester 1 (2026–2027)",
+  "duration": "3 months"
 }
 
 ### POST application with 

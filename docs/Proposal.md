@@ -49,6 +49,19 @@ Software engineering students lose track of their local job applications, coding
       - Public self-registration (`POST /auth/register`) is disabled (`404 Not Found`), and calling `POST /users` returns `401` (unauthenticated) or `403` (`STUDENT`).
       - An `ADMIN` submitting valid `name`, `email`, and `password` to `POST /users` creates an `argon2`-hashed `STUDENT` account (`201 Created`) that omits `password` and can log in immediately via `POST /auth/login`.
 
+12. As a Student, I want to request a new company to be added to the shared directory so I can log applications against employers not yet listed; as an Admin, I want to approve or reject those requests.
+    - **Accepted when:**
+      - Calling `POST /companies/request` as an authenticated user creates a `Company` with `status: "PENDING"` (`201 Created`) and records `requested_by_id` from the JWT.
+      - Submitting a duplicate `company_name` matching an existing `APPROVED` or `PENDING` company (case-insensitive) returns `409 Conflict`.
+      - `PENDING` companies are hidden from students in `GET /companies`, visible to the requester in `GET /companies/my-requests`, and rejected (`400 Bad Request`) if passed to `POST /applications`.
+      - Calling `PATCH /companies/:id/approve` or `PATCH /companies/:id/reject` as a `STUDENT` returns `403 Forbidden`; as an `ADMIN`, approving changes `status` to `"APPROVED"` (`200 OK`) and immediately makes the company visible in `GET /companies`.
+
+13. As a logged-in User, I want to change my own password; as an Admin, I want to reset a student's password if they forget it.
+    - **Accepted when:**
+      - Calling `PATCH /auth/change-password` with an incorrect `currentPassword` returns `400 Bad Request` (not `401`, so the active session is preserved).
+      - Calling `PATCH /auth/change-password` with the correct `currentPassword` and a valid `newPassword` (≥ 6 characters) hashes the new password with `argon2`, returns `200 OK`, and allows login with the new password.
+      - Calling `PATCH /users/:id/reset-password` as a `STUDENT` returns `403 Forbidden`; as an `ADMIN`, it updates the student's `argon2`-hashed password (`200 OK`, never returning `password`) and allows the student to log in with the reset password.
+
 ## MVP scope
 
 - **Story 1 (Create Application):** Build a Vue form selecting a `Company` and calling `POST /applications`, saving the row linked to the logged-in student's ID.
@@ -59,17 +72,19 @@ Software engineering students lose track of their local job applications, coding
 - **Story 8 (Deadline Assignment):** Reuse Story 2's form and `POST /interview-stages`, passing `"Coding Assessment"` as `stage_name` and the deadline as `scheduled_date`.
 - **Story 10 (Company Directory):** Build a shared directory backed by `GET /companies` (all authenticated users) and `POST/PATCH/DELETE /companies` (`ADMIN` only).
 - **Story 11 (Admin-Only Registration):** Remove public sign-up and add an Admin-only form calling `POST /users` so only coordinators can create student accounts.
-- **Must have:** Stories 1, 2, 3, 4, 5, 8, 10, and 11 — user authentication, admin-only student registration, CRUD for companies, applications, and interview stages, plus role-based ownership guards.
+- **Story 12 (Company Requests & Approval):** Add `POST /companies/request`, `GET /companies/my-requests`, and admin-only `PATCH /companies/:id/approve` & `reject` endpoints with Student request/tracking UI and Admin review tabs.
+- **Story 13 (Password Management):** Add `PATCH /auth/change-password` for all logged-in users and admin-only `PATCH /users/:id/reset-password` with navbar and Admin Dashboard modals.
+- **Must have:** Stories 1, 2, 3, 4, 5, 8, 10, 11, 12, and 13 — user authentication, password management, admin-only student registration, CRUD for companies (with student requests & approval), applications, and interview stages, plus role-based ownership guards.
 - **Nice to have:** Stories 6, 7, and 9 — spam deletion, industry and application status filters, status-filtered dashboard table, and an analytics chart showing offer percentage.
 
 ## Entities
 
-| Entity          | Main attributes                                      | Relations                                              |
-| --------------- | ---------------------------------------------------- | ------------------------------------------------------ |
-| User            | name, email, role, password                          | has many Applications                                  |
-| Company         | company_name, industry, website_url                  | has many Applications (shared, admin-managed)          |
-| Application     | position, status, credit_status, user_id, company_id | belongs to User and Company, has many Interview_Stages |
-| Interview_Stage | stage_name, scheduled_date, application_id           | belongs to Application                                 |
+| Entity          | Main attributes                                                                       | Relations                                                                |
+| --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| User            | name, email, role, password                                                           | has many Applications, has many requested Companies                      |
+| Company         | company_name, industry, website_url, status, requested_by_id                          | has many Applications, optionally requested by User (shared/admin-owned) |
+| Application     | position, status, credit_status, academic_term, duration (optional), user_id, company_id | belongs to User and Company, has many Interview_Stages                |
+| Interview_Stage | stage_name, scheduled_date, application_id                                            | belongs to Application                                                   |
 
 ## Stretch feature
 

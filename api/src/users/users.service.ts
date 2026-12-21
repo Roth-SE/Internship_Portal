@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 const userPublicSelect = {
@@ -71,6 +72,17 @@ export class UsersService {
       data,
       select: userPublicSelect,
     });
+  }
+
+  async resetPassword(id: number, dto: ResetPasswordDto) {
+    await this.findOne(id);
+    const hashedPassword = await argon2.hash(dto.newPassword);
+    await this.prisma.user.update({
+      where: { id },
+      data: { password: hashedPassword },
+      select: userPublicSelect,
+    });
+    return { message: 'Password reset successfully' };
   }
 
   async remove(id: number) {

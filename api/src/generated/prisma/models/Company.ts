@@ -28,10 +28,12 @@ export type AggregateCompany = {
 
 export type CompanyAvgAggregateOutputType = {
   id: number | null
+  requestedById: number | null
 }
 
 export type CompanySumAggregateOutputType = {
   id: number | null
+  requestedById: number | null
 }
 
 export type CompanyMinAggregateOutputType = {
@@ -39,6 +41,8 @@ export type CompanyMinAggregateOutputType = {
   companyName: string | null
   industry: string | null
   websiteUrl: string | null
+  status: $Enums.CompanyStatus | null
+  requestedById: number | null
 }
 
 export type CompanyMaxAggregateOutputType = {
@@ -46,6 +50,8 @@ export type CompanyMaxAggregateOutputType = {
   companyName: string | null
   industry: string | null
   websiteUrl: string | null
+  status: $Enums.CompanyStatus | null
+  requestedById: number | null
 }
 
 export type CompanyCountAggregateOutputType = {
@@ -53,16 +59,20 @@ export type CompanyCountAggregateOutputType = {
   companyName: number
   industry: number
   websiteUrl: number
+  status: number
+  requestedById: number
   _all: number
 }
 
 
 export type CompanyAvgAggregateInputType = {
   id?: true
+  requestedById?: true
 }
 
 export type CompanySumAggregateInputType = {
   id?: true
+  requestedById?: true
 }
 
 export type CompanyMinAggregateInputType = {
@@ -70,6 +80,8 @@ export type CompanyMinAggregateInputType = {
   companyName?: true
   industry?: true
   websiteUrl?: true
+  status?: true
+  requestedById?: true
 }
 
 export type CompanyMaxAggregateInputType = {
@@ -77,6 +89,8 @@ export type CompanyMaxAggregateInputType = {
   companyName?: true
   industry?: true
   websiteUrl?: true
+  status?: true
+  requestedById?: true
 }
 
 export type CompanyCountAggregateInputType = {
@@ -84,6 +98,8 @@ export type CompanyCountAggregateInputType = {
   companyName?: true
   industry?: true
   websiteUrl?: true
+  status?: true
+  requestedById?: true
   _all?: true
 }
 
@@ -177,7 +193,9 @@ export type CompanyGroupByOutputType = {
   id: number
   companyName: string
   industry: string
-  websiteUrl: string
+  websiteUrl: string | null
+  status: $Enums.CompanyStatus
+  requestedById: number | null
   _count: CompanyCountAggregateOutputType | null
   _avg: CompanyAvgAggregateOutputType | null
   _sum: CompanySumAggregateOutputType | null
@@ -207,7 +225,10 @@ export type CompanyWhereInput = {
   id?: Prisma.IntFilter<"Company"> | number
   companyName?: Prisma.StringFilter<"Company"> | string
   industry?: Prisma.StringFilter<"Company"> | string
-  websiteUrl?: Prisma.StringFilter<"Company"> | string
+  websiteUrl?: Prisma.StringNullableFilter<"Company"> | string | null
+  status?: Prisma.EnumCompanyStatusFilter<"Company"> | $Enums.CompanyStatus
+  requestedById?: Prisma.IntNullableFilter<"Company"> | number | null
+  requestedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   application?: Prisma.ApplicationListRelationFilter
 }
 
@@ -215,7 +236,10 @@ export type CompanyOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
   industry?: Prisma.SortOrder
-  websiteUrl?: Prisma.SortOrder
+  websiteUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestedBy?: Prisma.UserOrderByWithRelationInput
   application?: Prisma.ApplicationOrderByRelationAggregateInput
 }
 
@@ -226,7 +250,10 @@ export type CompanyWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.CompanyWhereInput | Prisma.CompanyWhereInput[]
   companyName?: Prisma.StringFilter<"Company"> | string
   industry?: Prisma.StringFilter<"Company"> | string
-  websiteUrl?: Prisma.StringFilter<"Company"> | string
+  websiteUrl?: Prisma.StringNullableFilter<"Company"> | string | null
+  status?: Prisma.EnumCompanyStatusFilter<"Company"> | $Enums.CompanyStatus
+  requestedById?: Prisma.IntNullableFilter<"Company"> | number | null
+  requestedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   application?: Prisma.ApplicationListRelationFilter
 }, "id">
 
@@ -234,7 +261,9 @@ export type CompanyOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
   industry?: Prisma.SortOrder
-  websiteUrl?: Prisma.SortOrder
+  websiteUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.CompanyCountOrderByAggregateInput
   _avg?: Prisma.CompanyAvgOrderByAggregateInput
   _max?: Prisma.CompanyMaxOrderByAggregateInput
@@ -249,13 +278,17 @@ export type CompanyScalarWhereWithAggregatesInput = {
   id?: Prisma.IntWithAggregatesFilter<"Company"> | number
   companyName?: Prisma.StringWithAggregatesFilter<"Company"> | string
   industry?: Prisma.StringWithAggregatesFilter<"Company"> | string
-  websiteUrl?: Prisma.StringWithAggregatesFilter<"Company"> | string
+  websiteUrl?: Prisma.StringNullableWithAggregatesFilter<"Company"> | string | null
+  status?: Prisma.EnumCompanyStatusWithAggregatesFilter<"Company"> | $Enums.CompanyStatus
+  requestedById?: Prisma.IntNullableWithAggregatesFilter<"Company"> | number | null
 }
 
 export type CompanyCreateInput = {
   companyName: string
   industry: string
-  websiteUrl: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+  requestedBy?: Prisma.UserCreateNestedOneWithoutRequestedCompaniesInput
   application?: Prisma.ApplicationCreateNestedManyWithoutCompanyInput
 }
 
@@ -263,14 +296,18 @@ export type CompanyUncheckedCreateInput = {
   id?: number
   companyName: string
   industry: string
-  websiteUrl: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+  requestedById?: number | null
   application?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUpdateInput = {
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   industry?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
+  requestedBy?: Prisma.UserUpdateOneWithoutRequestedCompaniesNestedInput
   application?: Prisma.ApplicationUpdateManyWithoutCompanyNestedInput
 }
 
@@ -278,7 +315,9 @@ export type CompanyUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   industry?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
+  requestedById?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   application?: Prisma.ApplicationUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
@@ -286,20 +325,35 @@ export type CompanyCreateManyInput = {
   id?: number
   companyName: string
   industry: string
-  websiteUrl: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+  requestedById?: number | null
 }
 
 export type CompanyUpdateManyMutationInput = {
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   industry?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
 }
 
 export type CompanyUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   industry?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
+  requestedById?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+}
+
+export type CompanyListRelationFilter = {
+  every?: Prisma.CompanyWhereInput
+  some?: Prisma.CompanyWhereInput
+  none?: Prisma.CompanyWhereInput
+}
+
+export type CompanyOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type CompanyCountOrderByAggregateInput = {
@@ -307,10 +361,13 @@ export type CompanyCountOrderByAggregateInput = {
   companyName?: Prisma.SortOrder
   industry?: Prisma.SortOrder
   websiteUrl?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrder
 }
 
 export type CompanyAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrder
 }
 
 export type CompanyMaxOrderByAggregateInput = {
@@ -318,6 +375,8 @@ export type CompanyMaxOrderByAggregateInput = {
   companyName?: Prisma.SortOrder
   industry?: Prisma.SortOrder
   websiteUrl?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrder
 }
 
 export type CompanyMinOrderByAggregateInput = {
@@ -325,15 +384,76 @@ export type CompanyMinOrderByAggregateInput = {
   companyName?: Prisma.SortOrder
   industry?: Prisma.SortOrder
   websiteUrl?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrder
 }
 
 export type CompanySumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrder
 }
 
 export type CompanyScalarRelationFilter = {
   is?: Prisma.CompanyWhereInput
   isNot?: Prisma.CompanyWhereInput
+}
+
+export type CompanyCreateNestedManyWithoutRequestedByInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutRequestedByInput, Prisma.CompanyUncheckedCreateWithoutRequestedByInput> | Prisma.CompanyCreateWithoutRequestedByInput[] | Prisma.CompanyUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutRequestedByInput | Prisma.CompanyCreateOrConnectWithoutRequestedByInput[]
+  createMany?: Prisma.CompanyCreateManyRequestedByInputEnvelope
+  connect?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+}
+
+export type CompanyUncheckedCreateNestedManyWithoutRequestedByInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutRequestedByInput, Prisma.CompanyUncheckedCreateWithoutRequestedByInput> | Prisma.CompanyCreateWithoutRequestedByInput[] | Prisma.CompanyUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutRequestedByInput | Prisma.CompanyCreateOrConnectWithoutRequestedByInput[]
+  createMany?: Prisma.CompanyCreateManyRequestedByInputEnvelope
+  connect?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+}
+
+export type CompanyUpdateManyWithoutRequestedByNestedInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutRequestedByInput, Prisma.CompanyUncheckedCreateWithoutRequestedByInput> | Prisma.CompanyCreateWithoutRequestedByInput[] | Prisma.CompanyUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutRequestedByInput | Prisma.CompanyCreateOrConnectWithoutRequestedByInput[]
+  upsert?: Prisma.CompanyUpsertWithWhereUniqueWithoutRequestedByInput | Prisma.CompanyUpsertWithWhereUniqueWithoutRequestedByInput[]
+  createMany?: Prisma.CompanyCreateManyRequestedByInputEnvelope
+  set?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  disconnect?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  delete?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  connect?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  update?: Prisma.CompanyUpdateWithWhereUniqueWithoutRequestedByInput | Prisma.CompanyUpdateWithWhereUniqueWithoutRequestedByInput[]
+  updateMany?: Prisma.CompanyUpdateManyWithWhereWithoutRequestedByInput | Prisma.CompanyUpdateManyWithWhereWithoutRequestedByInput[]
+  deleteMany?: Prisma.CompanyScalarWhereInput | Prisma.CompanyScalarWhereInput[]
+}
+
+export type CompanyUncheckedUpdateManyWithoutRequestedByNestedInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutRequestedByInput, Prisma.CompanyUncheckedCreateWithoutRequestedByInput> | Prisma.CompanyCreateWithoutRequestedByInput[] | Prisma.CompanyUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutRequestedByInput | Prisma.CompanyCreateOrConnectWithoutRequestedByInput[]
+  upsert?: Prisma.CompanyUpsertWithWhereUniqueWithoutRequestedByInput | Prisma.CompanyUpsertWithWhereUniqueWithoutRequestedByInput[]
+  createMany?: Prisma.CompanyCreateManyRequestedByInputEnvelope
+  set?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  disconnect?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  delete?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  connect?: Prisma.CompanyWhereUniqueInput | Prisma.CompanyWhereUniqueInput[]
+  update?: Prisma.CompanyUpdateWithWhereUniqueWithoutRequestedByInput | Prisma.CompanyUpdateWithWhereUniqueWithoutRequestedByInput[]
+  updateMany?: Prisma.CompanyUpdateManyWithWhereWithoutRequestedByInput | Prisma.CompanyUpdateManyWithWhereWithoutRequestedByInput[]
+  deleteMany?: Prisma.CompanyScalarWhereInput | Prisma.CompanyScalarWhereInput[]
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type EnumCompanyStatusFieldUpdateOperationsInput = {
+  set?: $Enums.CompanyStatus
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type CompanyCreateNestedOneWithoutApplicationInput = {
@@ -350,17 +470,76 @@ export type CompanyUpdateOneRequiredWithoutApplicationNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutApplicationInput, Prisma.CompanyUpdateWithoutApplicationInput>, Prisma.CompanyUncheckedUpdateWithoutApplicationInput>
 }
 
+export type CompanyCreateWithoutRequestedByInput = {
+  companyName: string
+  industry: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+  application?: Prisma.ApplicationCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyUncheckedCreateWithoutRequestedByInput = {
+  id?: number
+  companyName: string
+  industry: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+  application?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyCreateOrConnectWithoutRequestedByInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutRequestedByInput, Prisma.CompanyUncheckedCreateWithoutRequestedByInput>
+}
+
+export type CompanyCreateManyRequestedByInputEnvelope = {
+  data: Prisma.CompanyCreateManyRequestedByInput | Prisma.CompanyCreateManyRequestedByInput[]
+  skipDuplicates?: boolean
+}
+
+export type CompanyUpsertWithWhereUniqueWithoutRequestedByInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  update: Prisma.XOR<Prisma.CompanyUpdateWithoutRequestedByInput, Prisma.CompanyUncheckedUpdateWithoutRequestedByInput>
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutRequestedByInput, Prisma.CompanyUncheckedCreateWithoutRequestedByInput>
+}
+
+export type CompanyUpdateWithWhereUniqueWithoutRequestedByInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  data: Prisma.XOR<Prisma.CompanyUpdateWithoutRequestedByInput, Prisma.CompanyUncheckedUpdateWithoutRequestedByInput>
+}
+
+export type CompanyUpdateManyWithWhereWithoutRequestedByInput = {
+  where: Prisma.CompanyScalarWhereInput
+  data: Prisma.XOR<Prisma.CompanyUpdateManyMutationInput, Prisma.CompanyUncheckedUpdateManyWithoutRequestedByInput>
+}
+
+export type CompanyScalarWhereInput = {
+  AND?: Prisma.CompanyScalarWhereInput | Prisma.CompanyScalarWhereInput[]
+  OR?: Prisma.CompanyScalarWhereInput[]
+  NOT?: Prisma.CompanyScalarWhereInput | Prisma.CompanyScalarWhereInput[]
+  id?: Prisma.IntFilter<"Company"> | number
+  companyName?: Prisma.StringFilter<"Company"> | string
+  industry?: Prisma.StringFilter<"Company"> | string
+  websiteUrl?: Prisma.StringNullableFilter<"Company"> | string | null
+  status?: Prisma.EnumCompanyStatusFilter<"Company"> | $Enums.CompanyStatus
+  requestedById?: Prisma.IntNullableFilter<"Company"> | number | null
+}
+
 export type CompanyCreateWithoutApplicationInput = {
   companyName: string
   industry: string
-  websiteUrl: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+  requestedBy?: Prisma.UserCreateNestedOneWithoutRequestedCompaniesInput
 }
 
 export type CompanyUncheckedCreateWithoutApplicationInput = {
   id?: number
   companyName: string
   industry: string
-  websiteUrl: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+  requestedById?: number | null
 }
 
 export type CompanyCreateOrConnectWithoutApplicationInput = {
@@ -382,14 +561,51 @@ export type CompanyUpdateToOneWithWhereWithoutApplicationInput = {
 export type CompanyUpdateWithoutApplicationInput = {
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   industry?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
+  requestedBy?: Prisma.UserUpdateOneWithoutRequestedCompaniesNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutApplicationInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   industry?: Prisma.StringFieldUpdateOperationsInput | string
-  websiteUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
+  requestedById?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+}
+
+export type CompanyCreateManyRequestedByInput = {
+  id?: number
+  companyName: string
+  industry: string
+  websiteUrl?: string | null
+  status?: $Enums.CompanyStatus
+}
+
+export type CompanyUpdateWithoutRequestedByInput = {
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  industry?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
+  application?: Prisma.ApplicationUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyUncheckedUpdateWithoutRequestedByInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  industry?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
+  application?: Prisma.ApplicationUncheckedUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyUncheckedUpdateManyWithoutRequestedByInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  industry?: Prisma.StringFieldUpdateOperationsInput | string
+  websiteUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumCompanyStatusFieldUpdateOperationsInput | $Enums.CompanyStatus
 }
 
 
@@ -428,6 +644,9 @@ export type CompanySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   companyName?: boolean
   industry?: boolean
   websiteUrl?: boolean
+  status?: boolean
+  requestedById?: boolean
+  requestedBy?: boolean | Prisma.Company$requestedByArgs<ExtArgs>
   application?: boolean | Prisma.Company$applicationArgs<ExtArgs>
   _count?: boolean | Prisma.CompanyCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["company"]>
@@ -437,6 +656,9 @@ export type CompanySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   companyName?: boolean
   industry?: boolean
   websiteUrl?: boolean
+  status?: boolean
+  requestedById?: boolean
+  requestedBy?: boolean | Prisma.Company$requestedByArgs<ExtArgs>
 }, ExtArgs["result"]["company"]>
 
 export type CompanySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -444,6 +666,9 @@ export type CompanySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   companyName?: boolean
   industry?: boolean
   websiteUrl?: boolean
+  status?: boolean
+  requestedById?: boolean
+  requestedBy?: boolean | Prisma.Company$requestedByArgs<ExtArgs>
 }, ExtArgs["result"]["company"]>
 
 export type CompanySelectScalar = {
@@ -451,26 +676,36 @@ export type CompanySelectScalar = {
   companyName?: boolean
   industry?: boolean
   websiteUrl?: boolean
+  status?: boolean
+  requestedById?: boolean
 }
 
-export type CompanyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "industry" | "websiteUrl", ExtArgs["result"]["company"]>
+export type CompanyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "industry" | "websiteUrl" | "status" | "requestedById", ExtArgs["result"]["company"]>
 export type CompanyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  requestedBy?: boolean | Prisma.Company$requestedByArgs<ExtArgs>
   application?: boolean | Prisma.Company$applicationArgs<ExtArgs>
   _count?: boolean | Prisma.CompanyCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type CompanyIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type CompanyIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type CompanyIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  requestedBy?: boolean | Prisma.Company$requestedByArgs<ExtArgs>
+}
+export type CompanyIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  requestedBy?: boolean | Prisma.Company$requestedByArgs<ExtArgs>
+}
 
 export type $CompanyPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Company"
   objects: {
+    requestedBy: Prisma.$UserPayload<ExtArgs> | null
     application: Prisma.$ApplicationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
     companyName: string
     industry: string
-    websiteUrl: string
+    websiteUrl: string | null
+    status: $Enums.CompanyStatus
+    requestedById: number | null
   }, ExtArgs["result"]["company"]>
   composites: {}
 }
@@ -865,6 +1100,7 @@ readonly fields: CompanyFieldRefs;
  */
 export interface Prisma__CompanyClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  requestedBy<T extends Prisma.Company$requestedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$requestedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   application<T extends Prisma.Company$applicationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$applicationArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApplicationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -899,6 +1135,8 @@ export interface CompanyFieldRefs {
   readonly companyName: Prisma.FieldRef<"Company", 'String'>
   readonly industry: Prisma.FieldRef<"Company", 'String'>
   readonly websiteUrl: Prisma.FieldRef<"Company", 'String'>
+  readonly status: Prisma.FieldRef<"Company", 'CompanyStatus'>
+  readonly requestedById: Prisma.FieldRef<"Company", 'Int'>
 }
     
 
@@ -1153,6 +1391,10 @@ export type CompanyCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    */
   data: Prisma.CompanyCreateManyInput | Prisma.CompanyCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CompanyIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1223,6 +1465,10 @@ export type CompanyUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many Companies to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CompanyIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1289,6 +1535,25 @@ export type CompanyDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Companies to delete.
    */
   limit?: number
+}
+
+/**
+ * Company.requestedBy
+ */
+export type Company$requestedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

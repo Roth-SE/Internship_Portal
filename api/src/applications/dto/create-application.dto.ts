@@ -18,4 +18,8 @@ export class CreateApplicationDto {
   @IsOptional()
   @IsString()
   academicTerm?: string;
+
+  @IsOptional()
+  @IsString()
+  duration?: string;
 }

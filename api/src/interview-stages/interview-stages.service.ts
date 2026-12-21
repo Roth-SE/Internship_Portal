@@ -33,14 +33,14 @@ export class InterviewStagesService {
         application: { userId: user.sub} 
       },
       orderBy: { scheduledDate: 'asc' },
-      include: { application: true },
+      include: { application: { include: { company: true } } },
     });
   }
 
   async findOne(id: number, user: JwtPayload) {
     const stage = await this.prisma.interviewStage.findUnique({
       where: { id },
-      include: { application: true },
+      include: { application: { include: { company: true } } },
     });
     if (!stage) {
       throw new NotFoundException(`Interview stage #${id} not found`);

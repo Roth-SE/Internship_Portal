@@ -4,13 +4,14 @@ import { ref, computed, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useApplicationStore } from '../store/applicationStore';
 import { useAuthStore } from '../store/authStore';
-import { createUser } from '../service/userService';
+import { createUser, fetchUsers, resetUserPassword } from '../service/userService';
 import {
   HIRING_STATUS_LABELS,
   type Application,
   type CreateUserDto,
   type CreditStatus,
   type HiringStatus,
+  type User,
 } from '../types';
 
 const router = useRouter();
@@ -23,9 +24,30 @@ function handleLogout(): void {
   router.push('/login');
 }
 
-// Load all applications from NestJS API on mount
+// Tabs
+const activeTab = ref<'applications' | 'users'>('applications');
+
+// Users state
+const users = ref<User[]>([]);
+const isLoadingUsers = ref<boolean>(false);
+const usersError = ref<string | null>(null);
+
+async function loadUsers(): Promise<void> {
+  isLoadingUsers.value = true;
+  usersError.value = null;
+  try {
+    users.value = await fetchUsers();
+  } catch (err) {
+    usersError.value = err instanceof Error ? err.message : 'Failed to load users.';
+  } finally {
+    isLoadingUsers.value = false;
+  }
+}
+
+// Load applications and users on mount
 onMounted(() => {
   appStore.fetchApplications();
+  loadUsers();
 });
 
 // Search box state
@@ -34,12 +56,22 @@ const searchTerm = ref<string>('');
 // IDs of rows currently fading out before deletion
 const removingIds = ref<number[]>([]);
 
+// Feedback banner
+const bannerSuccess = ref<string>('');
+let successTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showSuccess(message: string): void {
+  bannerSuccess.value = message;
+  if (successTimer) clearTimeout(successTimer);
+  successTimer = setTimeout(() => {
+    bannerSuccess.value = '';
+  }, 6000);
+}
+
 // Admin-only student registration modal state (Story 11)
 const isRegisterModalOpen = ref<boolean>(false);
 const isRegistering = ref<boolean>(false);
 const registerError = ref<string>('');
-const registerSuccess = ref<string>('');
-let successTimer: ReturnType<typeof setTimeout> | undefined;
 
 const studentForm = reactive<CreateUserDto>({
   name: '',
@@ -79,15 +111,53 @@ async function handleRegisterStudent(): Promise<void> {
   try {
     const created = await createUser({ name, email, password });
     closeRegisterModal();
-    registerSuccess.value = `Student account created for ${created.name} (${created.email}). They can sign in immediately.`;
-    if (successTimer) clearTimeout(successTimer);
-    successTimer = setTimeout(() => {
-      registerSuccess.value = '';
-    }, 6000);
+    await loadUsers();
+    showSuccess(`Student account created for ${created.name} (${created.email}). They can sign in immediately.`);
   } catch (err) {
     registerError.value = err instanceof Error ? err.message : 'Failed to create student account.';
   } finally {
     isRegistering.value = false;
+  }
+}
+
+// Admin Reset Student Password modal (Story 13)
+const resetTarget = ref<User | null>(null);
+const resetPasswordValue = ref<string>('');
+const isResettingPassword = ref<boolean>(false);
+const resetPasswordError = ref<string>('');
+
+function openResetPasswordModal(user: User): void {
+  resetTarget.value = user;
+  resetPasswordValue.value = '';
+  resetPasswordError.value = '';
+}
+
+function closeResetPasswordModal(): void {
+  resetTarget.value = null;
+  resetPasswordValue.value = '';
+  resetPasswordError.value = '';
+}
+
+async function handleResetPassword(): Promise<void> {
+  if (!resetTarget.value) return;
+  resetPasswordError.value = '';
+  if (resetPasswordValue.value.length < 6) {
+    resetPasswordError.value = 'New temporary password must be at least 6 characters.';
+    return;
+  }
+
+  isResettingPassword.value = true;
+  try {
+    const targetName = resetTarget.value.name;
+    const targetEmail = resetTarget.value.email;
+    await resetUserPassword(resetTarget.value.id, resetPasswordValue.value);
+    closeResetPasswordModal();
+    showSuccess(`Password reset successfully for ${targetName} (${targetEmail}).`);
+  } catch (err) {
+    resetPasswordError.value =
+      err instanceof Error ? err.message : 'Failed to reset student password.';
+  } finally {
+    isResettingPassword.value = false;
   }
 }
 
@@ -100,14 +170,12 @@ const filteredApplications = computed<Application[]>(() => {
   );
 });
 
-// Message shown when the table has no rows to display
 const emptyMessage = computed<string>(() =>
   appStore.applications.length === 0
     ? 'No student applications found.'
     : 'No matching records found for the searched company.'
 );
 
-// Persist creditStatus changes via PATCH /applications/:id
 async function handleCreditChange(id: number, event: Event): Promise<void> {
   const value = (event.target as HTMLSelectElement).value as CreditStatus;
   try {
@@ -117,7 +185,6 @@ async function handleCreditChange(id: number, event: Event): Promise<void> {
   }
 }
 
-// Fade the row out (200ms), then delete via DELETE /applications/:id
 function deleteApplication(id: number): void {
   removingIds.value.push(id);
   setTimeout(async () => {
@@ -131,7 +198,6 @@ function deleteApplication(id: number): void {
   }, 200);
 }
 
-// Badge styling helpers
 function hiringBadgeClass(status: HiringStatus): string {
   switch (status) {
     case 'INTERVIEWING':
@@ -168,7 +234,7 @@ function creditSelectClass(status: CreditStatus): string {
                 Coordinator Portal
               </div>
               <h1 class="font-headline-xl text-headline-xl text-charcoal tracking-tight">
-                All Student Applications
+                {{ activeTab === 'applications' ? 'All Student Applications' : 'Students & Users' }}
               </h1>
             </div>
             <button
@@ -181,111 +247,192 @@ function creditSelectClass(status: CreditStatus): string {
             </button>
           </div>
 
-          <!-- Success banner after registering a student -->
+          <!-- Success banner -->
           <div
-            v-if="registerSuccess"
+            v-if="bannerSuccess"
             class="w-full mb-space-lg px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-body-sm font-medium flex items-center justify-between gap-space-sm"
           >
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
-              <span>{{ registerSuccess }}</span>
+              <span>{{ bannerSuccess }}</span>
             </div>
             <button
               type="button"
               class="text-emerald-600 hover:text-emerald-800 cursor-pointer flex items-center"
               aria-label="Dismiss message"
-              @click="registerSuccess = ''"
+              @click="bannerSuccess = ''"
             >
               <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
           </div>
 
-          <!-- Search box (filters the table by company name) -->
-          <div class="w-full bg-white rounded-2xl shadow-soft border border-border-soft/60 p-4 mb-space-lg">
-            <div class="relative w-full">
-              <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-muted-slate/60 text-[20px] pointer-events-none">search</span>
-              <input
-                v-model="searchTerm"
-                class="w-full h-11 pl-11 pr-4 bg-canvas/40 hover:bg-canvas/70 focus:bg-white text-charcoal placeholder:text-muted-slate/70 text-body-md font-body-md rounded-xl border border-transparent focus:border-sky-300 focus:outline-none focus:ring-3 focus:ring-sky-100 transition-all"
-                placeholder="Search by Company Name..."
-                type="text"
-              />
-            </div>
+          <!-- Tabs -->
+          <div class="flex items-center gap-2 mb-space-md">
+            <button
+              type="button"
+              class="px-4 py-2 rounded-xl font-label-md text-label-md transition-colors cursor-pointer"
+              :class="activeTab === 'applications' ? 'bg-white text-charcoal shadow-soft border border-border-soft/80 font-semibold' : 'text-muted-slate hover:text-charcoal'"
+              @click="activeTab = 'applications'"
+            >
+              All Student Applications ({{ appStore.applications.length }})
+            </button>
+            <button
+              type="button"
+              class="px-4 py-2 rounded-xl font-label-md text-label-md transition-colors cursor-pointer"
+              :class="activeTab === 'users' ? 'bg-white text-charcoal shadow-soft border border-border-soft/80 font-semibold' : 'text-muted-slate hover:text-charcoal'"
+              @click="activeTab = 'users'"
+            >
+              Students / Users ({{ users.length }})
+            </button>
           </div>
 
-          <!-- Applications table -->
-          <div class="w-full bg-white rounded-2xl shadow-soft border border-border-soft/60 overflow-hidden">
-            <div v-if="appStore.isLoading" class="py-space-2xl text-center text-muted-slate">
-              Loading student applications...
+          <!-- Applications Tab -->
+          <template v-if="activeTab === 'applications'">
+            <div class="w-full bg-white rounded-2xl shadow-soft border border-border-soft/60 p-4 mb-space-lg">
+              <div class="relative w-full">
+                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-muted-slate/60 text-[20px] pointer-events-none">search</span>
+                <input
+                  v-model="searchTerm"
+                  class="w-full h-11 pl-11 pr-4 bg-canvas/40 hover:bg-canvas/70 focus:bg-white text-charcoal placeholder:text-muted-slate/70 text-body-md font-body-md rounded-xl border border-transparent focus:border-sky-300 focus:outline-none focus:ring-3 focus:ring-sky-100 transition-all"
+                  placeholder="Search by Company Name..."
+                  type="text"
+                />
+              </div>
             </div>
-            <div v-else-if="appStore.error" class="py-space-2xl text-center text-rose-600">
-              {{ appStore.error }}
+
+            <div class="w-full bg-white rounded-2xl shadow-soft border border-border-soft/60 overflow-hidden">
+              <div v-if="appStore.isLoading" class="py-space-2xl text-center text-muted-slate">
+                Loading student applications...
+              </div>
+              <div v-else-if="appStore.error" class="py-space-2xl text-center text-rose-600">
+                {{ appStore.error }}
+              </div>
+              <div v-else class="overflow-x-auto w-full">
+                <table v-if="filteredApplications.length > 0" class="w-full text-left">
+                  <thead class="bg-canvas/60 text-muted-slate border-b border-border-soft/80">
+                    <tr>
+                      <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Student Name</th>
+                      <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Company Name</th>
+                      <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Position</th>
+                      <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Hiring Status</th>
+                      <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Credit Status</th>
+                      <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold text-center w-24">Delete</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border-soft/60">
+                    <tr
+                      v-for="app in filteredApplications"
+                      :key="app.id"
+                      class="transition-all duration-200 hover:bg-canvas/40"
+                      :class="{ 'opacity-0': removingIds.includes(app.id) }"
+                    >
+                      <td class="py-space-lg px-space-lg font-headline-md text-headline-md text-charcoal font-semibold">
+                        {{ app.user?.name ?? `User #${app.userId}` }}
+                      </td>
+                      <td class="py-space-lg px-space-lg font-body-md text-body-md text-muted-slate">
+                        {{ app.company?.companyName ?? `Company #${app.companyId}` }}
+                      </td>
+                      <td class="py-space-lg px-space-lg font-body-md text-body-md text-muted-slate">
+                        <div>{{ app.position }}</div>
+                        <div v-if="app.duration" class="text-body-sm text-muted-slate/80">{{ app.duration }}</div>
+                      </td>
+                      <td class="py-space-lg px-space-lg">
+                        <span
+                          class="inline-flex items-center px-3 py-1 rounded-full text-label-sm font-label-sm border whitespace-nowrap"
+                          :class="hiringBadgeClass(app.status)"
+                        >
+                          {{ HIRING_STATUS_LABELS[app.status] }}
+                        </span>
+                      </td>
+                      <td class="py-space-lg px-space-lg">
+                        <div class="relative inline-block">
+                          <select
+                            :value="app.creditStatus"
+                            class="appearance-none font-label-md text-label-md py-1.5 pl-3 pr-8 rounded-lg border hover:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 cursor-pointer transition-all"
+                            :class="creditSelectClass(app.creditStatus)"
+                            @change="handleCreditChange(app.id, $event)"
+                          >
+                            <option value="APPROVED">Approved</option>
+                            <option value="PENDING">Pending</option>
+                          </select>
+                          <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-muted-slate text-[16px] pointer-events-none">arrow_drop_down</span>
+                        </div>
+                      </td>
+                      <td class="py-space-lg px-space-lg text-center">
+                        <button
+                          aria-label="Delete Application"
+                          class="p-2 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors inline-flex items-center justify-center"
+                          type="button"
+                          @click="deleteApplication(app.id)"
+                        >
+                          <span class="material-symbols-outlined text-[20px]">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div v-else class="py-space-2xl text-center">
+                  <p class="font-body-md text-body-md text-muted-slate">{{ emptyMessage }}</p>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Students / Users Tab -->
+          <div
+            v-else
+            class="w-full bg-white rounded-2xl shadow-soft border border-border-soft/60 overflow-hidden"
+          >
+            <div v-if="isLoadingUsers" class="py-space-2xl text-center text-muted-slate">
+              Loading users...
+            </div>
+            <div v-else-if="usersError" class="py-space-2xl text-center text-rose-600">
+              {{ usersError }}
             </div>
             <div v-else class="overflow-x-auto w-full">
-              <table v-if="filteredApplications.length > 0" class="w-full text-left">
+              <table v-if="users.length > 0" class="w-full text-left">
                 <thead class="bg-canvas/60 text-muted-slate border-b border-border-soft/80">
                   <tr>
-                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Student Name</th>
-                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Company Name</th>
-                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Position</th>
-                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Hiring Status</th>
-                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold">Credit Status</th>
-                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase text-muted-slate font-semibold text-center w-24">Delete</th>
+                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase font-semibold">Name</th>
+                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase font-semibold">Email</th>
+                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase font-semibold">Role</th>
+                    <th class="py-3.5 px-space-lg font-label-sm text-label-sm tracking-wider uppercase font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-border-soft/60">
-                  <tr
-                    v-for="app in filteredApplications"
-                    :key="app.id"
-                    class="transition-all duration-200 hover:bg-canvas/40"
-                    :class="{ 'opacity-0': removingIds.includes(app.id) }"
-                  >
-                    <td class="py-space-lg px-space-lg font-headline-md text-headline-md text-charcoal font-semibold">
-                      {{ app.user?.name ?? `User #${app.userId}` }}
-                    </td>
-                    <td class="py-space-lg px-space-lg font-body-md text-body-md text-muted-slate">
-                      {{ app.company?.companyName ?? `Company #${app.companyId}` }}
-                    </td>
-                    <td class="py-space-lg px-space-lg font-body-md text-body-md text-muted-slate">{{ app.position }}</td>
+                  <tr v-for="user in users" :key="user.id" class="hover:bg-canvas/40 transition-colors">
+                    <td class="py-space-lg px-space-lg font-semibold text-charcoal">{{ user.name }}</td>
+                    <td class="py-space-lg px-space-lg text-muted-slate">{{ user.email }}</td>
                     <td class="py-space-lg px-space-lg">
                       <span
-                        class="inline-flex items-center px-3 py-1 rounded-full text-label-sm font-label-sm border whitespace-nowrap"
-                        :class="hiringBadgeClass(app.status)"
+                        class="inline-flex items-center px-3 py-1 rounded-full text-label-sm font-label-sm border"
+                        :class="
+                          user.role === 'ADMIN'
+                            ? 'bg-sky-50 text-sky-700 border-sky-200'
+                            : 'bg-slate-50 text-slate-700 border-slate-200'
+                        "
                       >
-                        {{ HIRING_STATUS_LABELS[app.status] }}
+                        {{ user.role }}
                       </span>
                     </td>
-                    <td class="py-space-lg px-space-lg">
-                      <div class="relative inline-block">
-                        <select
-                          :value="app.creditStatus"
-                          class="appearance-none font-label-md text-label-md py-1.5 pl-3 pr-8 rounded-lg border hover:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 cursor-pointer transition-all"
-                          :class="creditSelectClass(app.creditStatus)"
-                          @change="handleCreditChange(app.id, $event)"
-                        >
-                          <option value="APPROVED">Approved</option>
-                          <option value="PENDING">Pending</option>
-                        </select>
-                        <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-muted-slate text-[16px] pointer-events-none">arrow_drop_down</span>
-                      </div>
-                    </td>
-                    <td class="py-space-lg px-space-lg text-center">
+                    <td class="py-space-lg px-space-lg text-right">
                       <button
-                        aria-label="Delete Application"
-                        class="p-2 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors inline-flex items-center justify-center"
+                        v-if="user.role === 'STUDENT'"
                         type="button"
-                        @click="deleteApplication(app.id)"
+                        class="h-8 px-3 bg-canvas/70 hover:bg-primary/40 text-charcoal rounded-lg border border-border-soft/80 font-label-sm text-label-sm transition-colors inline-flex items-center gap-1 cursor-pointer"
+                        @click="openResetPasswordModal(user)"
                       >
-                        <span class="material-symbols-outlined text-[20px]">delete</span>
+                        <span class="material-symbols-outlined text-[16px]">lock_reset</span>
+                        Reset Password
                       </button>
+                      <span v-else class="font-body-sm text-muted-slate">—</span>
                     </td>
                   </tr>
                 </tbody>
               </table>
-
-              <!-- Empty state: no search results or no applications -->
-              <div v-else class="py-space-2xl text-center">
-                <p class="font-body-md text-body-md text-muted-slate">{{ emptyMessage }}</p>
+              <div v-else class="py-space-2xl text-center text-muted-slate">
+                No users found.
               </div>
             </div>
           </div>
@@ -380,6 +527,73 @@ function creditSelectClass(status: CreditStatus): string {
               type="submit"
             >
               {{ isRegistering ? 'Creating...' : 'Create Student Account' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Reset Student Password Modal -->
+    <div
+      v-if="resetTarget"
+      class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
+      @click.self="closeResetPasswordModal"
+    >
+      <div class="bg-white rounded-2xl max-w-md w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Reset Student Password</h3>
+            <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
+              Set a new temporary password for <strong>{{ resetTarget.name }}</strong> ({{ resetTarget.email }}).
+            </p>
+          </div>
+          <button
+            class="text-muted-slate hover:text-charcoal cursor-pointer flex items-center justify-center"
+            type="button"
+            aria-label="Close modal"
+            @click="closeResetPasswordModal"
+          >
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <p
+          v-if="resetPasswordError"
+          class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
+        >
+          {{ resetPasswordError }}
+        </p>
+
+        <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleResetPassword">
+          <div>
+            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="reset-temp-password">
+              New Temporary Password
+            </label>
+            <input
+              id="reset-temp-password"
+              v-model="resetPasswordValue"
+              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+              minlength="6"
+              placeholder="At least 6 characters"
+              required
+              type="password"
+            />
+          </div>
+
+          <div class="flex items-center justify-end gap-space-sm pt-space-xs">
+            <button
+              type="button"
+              class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg cursor-pointer"
+              @click="closeResetPasswordModal"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="isResettingPassword"
+              class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm font-medium disabled:opacity-60 cursor-pointer"
+            >
+              {{ isResettingPassword ? 'Resetting...' : 'Reset Password' }}
             </button>
           </div>
         </form>

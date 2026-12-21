@@ -76,7 +76,7 @@ async function main() {
         position: 'Mobile App Developer Intern',
         status: 'INTERVIEWING' as const,
         creditStatus: 'APPROVED' as const,
-        academicTerm: 'Fall 2026',
+        academicTerm: 'Semester 1 (2026–2027)',
         userId: student.id,
         companyId: companies[0].id,
       },
@@ -84,7 +84,7 @@ async function main() {
         position: 'Network Operations Intern',
         status: 'APPLIED' as const,
         creditStatus: 'PENDING' as const,
-        academicTerm: 'Fall 2026',
+        academicTerm: 'Semester 1 (2026–2027)',
         userId: student.id,
         companyId: companies[1].id,
       },
@@ -92,7 +92,7 @@ async function main() {
         position: 'Fintech Data Analyst Intern',
         status: 'OFFER_EXTENDED' as const,
         creditStatus: 'APPROVED' as const,
-        academicTerm: 'Fall 2026',
+        academicTerm: 'Semester 1 (2026–2027)',
         userId: student.id,
         companyId: companies[2].id,
       },
@@ -100,7 +100,7 @@ async function main() {
         position: 'Junior Web Developer Intern',
         status: 'APPLIED' as const,
         creditStatus: 'PENDING' as const,
-        academicTerm: 'Spring 2027',
+        academicTerm: 'Semester 2 (2026–2027)',
         userId: student.id,
         companyId: companies[3].id,
       },
@@ -115,6 +115,16 @@ async function main() {
       }
     }
   }
+
+  // Migrate any legacy term labels on existing rows
+  await prisma.application.updateMany({
+    where: { academicTerm: 'Fall 2026' },
+    data: { academicTerm: 'Semester 1 (2026–2027)' },
+  });
+  await prisma.application.updateMany({
+    where: { academicTerm: 'Spring 2027' },
+    data: { academicTerm: 'Semester 2 (2026–2027)' },
+  });
 
   // 4. Ensure at least 2 interview stages exist on the first application
   const stageCount = await prisma.interviewStage.count();
