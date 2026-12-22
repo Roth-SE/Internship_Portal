@@ -44,11 +44,14 @@ const bannerUrgency = computed(() =>
 );
 
 onMounted(async () => {
-  await Promise.all([
+  const tasks: Promise<unknown>[] = [
     appStore.fetchApplications(),
     companyStore.fetchCompanies(),
-    reminderStore.fetchReminders(),
-  ]);
+  ];
+  if (!authStore.isAdmin) {
+    tasks.push(reminderStore.fetchReminders());
+  }
+  await Promise.all(tasks);
 });
 
 function handleLogout(): void {
@@ -183,7 +186,7 @@ function getCreditBadgeClass(status: CreditStatus): string {
       <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin py-space-xl">
         <div class="flex flex-col w-full">
           <!-- Dismissible Upcoming Deadline Alert Banner -->
-          <section v-if="bannerReminder" class="w-full mb-space-xl">
+          <section v-if="!authStore.isAdmin && bannerReminder" class="w-full mb-space-xl">
             <div
               class="w-full border rounded-2xl p-space-md md:p-space-lg flex items-center justify-between gap-space-md shadow-[0_4px_20px_-2px_rgba(249,115,22,0.05)]"
               :class="

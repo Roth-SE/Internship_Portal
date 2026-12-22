@@ -43,6 +43,7 @@ const linksByPortal: Record<Portal, NavItem[]> = {
 
 const links = computed<NavItem[]>(() => linksByPortal[props.portal]);
 const isStudent = computed<boolean>(() => props.portal === 'student');
+const showStudentReminders = computed<boolean>(() => isStudent.value && !authStore.isAdmin);
 
 const activeClass = computed<string>(() =>
   isStudent.value
@@ -57,7 +58,7 @@ const inactiveClass = computed<string>(() =>
 );
 
 onMounted(() => {
-  if (isStudent.value && authStore.isAuthenticated) {
+  if (showStudentReminders.value && authStore.isAuthenticated) {
     reminderStore.fetchReminders();
   }
 });
@@ -108,12 +109,21 @@ const passwordForm = reactive({
   confirmPassword: '',
 });
 
+const showPasswords = reactive({
+  current: false,
+  next: false,
+  confirm: false,
+});
+
 function openPasswordModal(): void {
   passwordError.value = '';
   passwordSuccess.value = '';
   passwordForm.currentPassword = '';
   passwordForm.newPassword = '';
   passwordForm.confirmPassword = '';
+  showPasswords.current = false;
+  showPasswords.next = false;
+  showPasswords.confirm = false;
   isPasswordModalOpen.value = true;
 }
 
@@ -121,6 +131,9 @@ function closePasswordModal(): void {
   isPasswordModalOpen.value = false;
   passwordError.value = '';
   passwordSuccess.value = '';
+  showPasswords.current = false;
+  showPasswords.next = false;
+  showPasswords.confirm = false;
 }
 
 async function handleChangePassword(): Promise<void> {
@@ -133,6 +146,11 @@ async function handleChangePassword(): Promise<void> {
   }
   if (passwordForm.newPassword.length < 6) {
     passwordError.value = 'New password must be at least 6 characters long.';
+    return;
+  }
+  const hasLetterAndNumber =  /^(?=.*[A-Za-z])(?=.*\d).+$/;
+  if(passwordForm.newPassword.length < 6 || !hasLetterAndNumber.test(passwordForm.newPassword)){
+    passwordError.value = 'New password must be at least 6 characters and contain both a letter and a number.';
     return;
   }
   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
@@ -203,7 +221,7 @@ async function handleChangePassword(): Promise<void> {
       <div class="flex items-center gap-space-xs sm:gap-space-sm shrink-0">
         <!-- Student Reminder Bell Icon -->
         <button
-          v-if="isStudent"
+          v-if="showStudentReminders"
           type="button"
           class="relative w-9 h-9 rounded-full flex items-center justify-center text-charcoal hover:bg-primary/40 transition-colors cursor-pointer"
           title="Upcoming interview & deadline reminders"
@@ -248,7 +266,7 @@ async function handleChangePassword(): Promise<void> {
   <!-- Student Reminders Slide-Over Drawer -->
   <Teleport to="body">
     <div
-      v-if="isStudent && reminderStore.isDrawerOpen"
+      v-if="showStudentReminders && reminderStore.isDrawerOpen"
       class="fixed inset-0 z-50 flex justify-end bg-[#2D3748]/25 backdrop-blur-[2px]"
       @click.self="reminderStore.closeDrawer()"
     >
@@ -359,46 +377,85 @@ async function handleChangePassword(): Promise<void> {
           <span>{{ passwordSuccess }}</span>
         </p>
 
-        <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleChangePassword">
+        <form novalidate 
+              class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" 
+              @input="passwordSuccess= ''"
+              @submit.prevent="handleChangePassword">
           <div>
             <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="cp-current">
               Current Password
             </label>
-            <input
-              id="cp-current"
-              v-model="passwordForm.currentPassword"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              required
-              type="password"
-            />
+            <div class="relative">
+              <input
+                id="cp-current"
+                v-model="passwordForm.currentPassword"
+                class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                required
+                :type="showPasswords.current ? 'text' : 'password'"
+              />
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
+                :aria-label="showPasswords.current ? 'Hide password' : 'Show password'"
+                @click="showPasswords.current = !showPasswords.current"
+              >
+                <span class="material-symbols-outlined text-[18px]">
+                  {{ showPasswords.current ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
           </div>
           <div>
             <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="cp-new">
               New Password
             </label>
-            <input
-              id="cp-new"
-              v-model="passwordForm.newPassword"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              minlength="6"
-              placeholder="At least 6 characters"
-              required
-              type="password"
-            />
+            <div class="relative">
+              <input
+                id="cp-new"
+                v-model="passwordForm.newPassword"
+                class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                minlength="6"
+                placeholder="At least 6 characters"
+                required
+                :type="showPasswords.next ? 'text' : 'password'"
+              />
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
+                :aria-label="showPasswords.next ? 'Hide password' : 'Show password'"
+                @click="showPasswords.next = !showPasswords.next"
+              >
+                <span class="material-symbols-outlined text-[18px]">
+                  {{ showPasswords.next ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
           </div>
           <div>
             <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="cp-confirm">
               Confirm New Password
             </label>
-            <input
-              id="cp-confirm"
-              v-model="passwordForm.confirmPassword"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              minlength="6"
-              placeholder="Re-enter new password"
-              required
-              type="password"
-            />
+            <div class="relative">
+              <input
+                id="cp-confirm"
+                v-model="passwordForm.confirmPassword"
+                class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                minlength="6"
+                placeholder="Re-enter new password"
+                required
+                :type="showPasswords.confirm ? 'text' : 'password'"
+              />
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
+                :aria-label="showPasswords.confirm ? 'Hide password' : 'Show password'"
+                @click="showPasswords.confirm = !showPasswords.confirm"
+              >
+                <span class="material-symbols-outlined text-[18px]">
+                  {{ showPasswords.confirm ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
           </div>
 
           <div class="flex items-center justify-end gap-space-sm pt-space-xs">

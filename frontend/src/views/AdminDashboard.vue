@@ -72,6 +72,7 @@ function showSuccess(message: string): void {
 const isRegisterModalOpen = ref<boolean>(false);
 const isRegistering = ref<boolean>(false);
 const registerError = ref<string>('');
+const showRegisterPassword = ref<boolean>(false);
 
 const studentForm = reactive<CreateUserDto>({
   name: '',
@@ -81,6 +82,7 @@ const studentForm = reactive<CreateUserDto>({
 
 function openRegisterModal(): void {
   registerError.value = '';
+  showRegisterPassword.value = false;
   isRegisterModalOpen.value = true;
 }
 
@@ -89,6 +91,7 @@ function resetStudentForm(): void {
   studentForm.email = '';
   studentForm.password = '';
   registerError.value = '';
+  showRegisterPassword.value = false;
 }
 
 function closeRegisterModal(): void {
@@ -125,17 +128,20 @@ const resetTarget = ref<User | null>(null);
 const resetPasswordValue = ref<string>('');
 const isResettingPassword = ref<boolean>(false);
 const resetPasswordError = ref<string>('');
+const showResetPassword = ref<boolean>(false);
 
 function openResetPasswordModal(user: User): void {
   resetTarget.value = user;
   resetPasswordValue.value = '';
   resetPasswordError.value = '';
+  showResetPassword.value = false;
 }
 
 function closeResetPasswordModal(): void {
   resetTarget.value = null;
   resetPasswordValue.value = '';
   resetPasswordError.value = '';
+  showResetPassword.value = false;
 }
 
 async function handleResetPassword(): Promise<void> {
@@ -502,15 +508,27 @@ function creditSelectClass(status: CreditStatus): string {
             <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-password">
               Initial Password
             </label>
-            <input
-              id="student-password"
-              v-model="studentForm.password"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
-              placeholder="At least 6 characters"
-              minlength="6"
-              required
-              type="password"
-            />
+            <div class="relative">
+              <input
+                id="student-password"
+                v-model="studentForm.password"
+                class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
+                placeholder="At least 6 characters"
+                minlength="6"
+                required
+                :type="showRegisterPassword ? 'text' : 'password'"
+              />
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
+                :aria-label="showRegisterPassword ? 'Hide password' : 'Show password'"
+                @click="showRegisterPassword = !showRegisterPassword"
+              >
+                <span class="material-symbols-outlined text-[18px]">
+                  {{ showRegisterPassword ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
           </div>
 
           <div class="flex items-center justify-end gap-space-sm pt-space-sm">
@@ -569,15 +587,27 @@ function creditSelectClass(status: CreditStatus): string {
             <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="reset-temp-password">
               New Temporary Password
             </label>
-            <input
-              id="reset-temp-password"
-              v-model="resetPasswordValue"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              minlength="6"
-              placeholder="At least 6 characters"
-              required
-              type="password"
-            />
+            <div class="relative">
+              <input
+                id="reset-temp-password"
+                v-model="resetPasswordValue"
+                class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                minlength="6"
+                placeholder="At least 6 characters"
+                required
+                :type="showResetPassword ? 'text' : 'password'"
+              />
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
+                :aria-label="showResetPassword ? 'Hide password' : 'Show password'"
+                @click="showResetPassword = !showResetPassword"
+              >
+                <span class="material-symbols-outlined text-[18px]">
+                  {{ showResetPassword ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
           </div>
 
           <div class="flex items-center justify-end gap-space-sm pt-space-xs">
@@ -604,7 +634,7 @@ function creditSelectClass(status: CreditStatus): string {
       <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-sm">
         <div class="font-label-sm text-label-sm text-muted-slate uppercase tracking-wider">© Department of Academic Affairs • Internship Administration</div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-muted-slate">
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
+          <RouterLink v-if="!authStore.isAdmin" class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
           <RouterLink class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
           <button type="button" class="hover:text-[#2D3748] transition-colors cursor-pointer" @click="handleLogout">Sign Out</button>
         </div>

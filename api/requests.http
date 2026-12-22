@@ -235,7 +235,17 @@ DELETE {{baseUrl}}/interview-stages/1
 
 
 ###############################################################################
-# 5. SECURITY & VALIDATION TESTS (from week09/AUDIT.md)
+# 5. REMINDERS (/reminders)
+###############################################################################
+
+### Manually trigger the upcoming-interview reminder check (Admin only -> 200 OK)
+### Note: calling this endpoint with {{studentToken}} returns 403 Forbidden.
+POST {{baseUrl}}/reminders/run
+Authorization: Bearer {{adminToken}}
+
+
+###############################################################################
+# 6. SECURITY & VALIDATION TESTS (from week09/AUDIT.md)
 ###############################################################################
 
 ### [Should return 400] Mass assignment blocked: client tries to set role: ADMIN

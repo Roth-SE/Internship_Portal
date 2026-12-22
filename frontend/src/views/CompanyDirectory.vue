@@ -780,7 +780,7 @@ async function editCompany(company: Company): Promise<void> {
       <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-sm">
         <div class="font-label-sm text-label-sm text-muted-slate uppercase tracking-wider">© Department of Academic Affairs • Internship Administration</div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-muted-slate">
-          <RouterLink class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
+          <RouterLink v-if="!isAdmin" class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>
           <RouterLink v-if="isAdmin" class="hover:text-[#2D3748] transition-colors" to="/admin/application">Coordinator Portal</RouterLink>
           <button type="button" class="hover:text-[#2D3748] transition-colors cursor-pointer" @click="handleLogout">Sign Out</button>
         </div>

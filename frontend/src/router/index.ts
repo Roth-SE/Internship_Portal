@@ -25,19 +25,19 @@ const router = createRouter({
       path: '/application',
       name: 'student-dashboard',
       component: StudentDashboard,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresStudent: true },
     },
     {
       path: '/application/:id',
       name: 'application-detail',
       component: ApplicationDetail,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresStudent: true },
     },
     {
       path: '/companies',
       name: 'student-company-directory',
       component: CompanyDirectory,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresStudent: true },
     },
     {
       path: '/admin/application',
@@ -74,6 +74,11 @@ router.beforeEach(async (to) => {
   // Block non-admin users from coordinator/admin routes
   if (to.meta.requiresAdmin && !authStore.isAdmin) {
     return '/application';
+  }
+
+  // Block admin users from student-only routes (protects student reminders/stages privacy)
+  if (to.meta.requiresStudent && authStore.isAdmin) {
+    return '/admin/application';
   }
 
   // Redirect already logged-in users away from /login

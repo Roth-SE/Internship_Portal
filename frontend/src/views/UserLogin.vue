@@ -9,6 +9,7 @@ const authStore = useAuthStore();
 // Form inputs
 const email = ref<string>('');
 const password = ref<string>('');
+const showPassword = ref<boolean>(false);
 
 // Visual state feedback
 const isLoading = ref<boolean>(false);
@@ -97,15 +98,27 @@ async function handleSubmit(): Promise<void> {
                 Password
               </label>
             </div>
-            <input
-              id="password"
-              v-model="password"
-              type="password"
-              placeholder="••••••••••••"
-              minlength="6"
-              class="w-full px-4 py-3.5 rounded-xl bg-stone-50/60 border border-slate-200 text-sm text-[#2D3748] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#BAE6FD] focus:border-sky-300 transition"
-              required
-            />
+            <div class="relative">
+              <input
+                id="password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                placeholder="••••••••••••"
+                minlength="6"
+                class="w-full px-4 pr-11 py-3.5 rounded-xl bg-stone-50/60 border border-slate-200 text-sm text-[#2D3748] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#BAE6FD] focus:border-sky-300 transition"
+                required
+              />
+              <button
+                type="button"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 flex items-center justify-center cursor-pointer"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                @click="showPassword = !showPassword"
+              >
+                <span class="material-symbols-outlined text-[20px]">
+                  {{ showPassword ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
           </div>
 
           <!-- Primary CTA -->

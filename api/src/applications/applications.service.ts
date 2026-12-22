@@ -12,6 +12,11 @@ const userPublicSelect = {
   role: true,
 };
 
+const adminApplicationInclude = {
+  company: true,
+  user: { select: userPublicSelect },
+};
+
 const applicationInclude = {
   company: true,
   user: { select: userPublicSelect },
@@ -41,23 +46,23 @@ export class ApplicationsService {
   }
 
   findAll(user: JwtPayload) {
-  return this.prisma.application.findMany({
-    where: user.role === Role.ADMIN ? undefined : { userId: user.sub },
-    orderBy: { id: 'asc' },
-    include: applicationInclude,
-  });
-}
+    return this.prisma.application.findMany({
+      where: user.role === Role.ADMIN ? undefined : { userId: user.sub },
+      orderBy: { id: 'asc' },
+      include: user.role === Role.ADMIN ? adminApplicationInclude : applicationInclude,
+    });
+  }
 
   async findOne(id: number, user: JwtPayload) {
     const application = await this.prisma.application.findUnique({
       where: { id },
-      include: applicationInclude,
+      include: user.role === Role.ADMIN ? adminApplicationInclude : applicationInclude,
     });
     if (!application) {
       throw new NotFoundException(`Application #${id} not found`);
     }
     if (application.userId !== user.sub && user.role !== Role.ADMIN) {
-    throw new ForbiddenException('You do not have access to this application');
+      throw new ForbiddenException('You do not have access to this application');
     }
     return application;
   }
@@ -75,7 +80,7 @@ export class ApplicationsService {
           duration: updateApplicationDto.duration.trim() || null,
         }),
       },
-      include: applicationInclude,
+      include: user.role === Role.ADMIN ? adminApplicationInclude : applicationInclude,
     });
   }
 

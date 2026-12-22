@@ -8,7 +8,7 @@ describe('InterviewStagesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InterviewStagesController],
-      providers: [InterviewStagesService],
+      providers: [{ provide: InterviewStagesService, useValue: {} }],
     }).compile();
 
     controller = module.get<InterviewStagesController>(InterviewStagesController);

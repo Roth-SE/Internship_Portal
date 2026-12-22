@@ -333,7 +333,7 @@ async function addStage(): Promise<void> {
               <div class="bg-[#FAF8F5] border border-border-soft/60 p-space-md rounded-xl flex items-start gap-space-sm mt-space-sm">
                 <span class="material-symbols-outlined text-[#0284C7] text-[18px] shrink-0 mt-0.5">info</span>
                 <p class="font-body-sm text-body-sm text-[#64748B]">
-                  Stages submitted here are automatically shared with your assigned faculty coordinator for academic audit verification.
+                  Stages and deadlines added here are private to your account and power your personal dashboard reminders.
                 </p>
               </div>
             </div>
