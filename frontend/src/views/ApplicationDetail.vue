@@ -144,7 +144,7 @@ async function addStage(): Promise<void> {
   <div class="min-h-screen flex flex-col">
     <NavBar portal="student" active="My Applications" />
     <main class="w-full pt-16 bg-[#FAF8F5] flex-1">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin py-space-xl">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-space-xl">
         <div class="flex flex-col w-full">
           <!-- Breadcrumb & Status Header Row -->
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm mb-space-lg">
@@ -342,7 +342,7 @@ async function addStage(): Promise<void> {
       </div>
     </main>
     <footer class="w-full bg-[#FAF8F5] border-t border-[#F0ECE6] py-space-lg mt-space-2xl">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-sm">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-space-sm">
         <div class="font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider">© Department of Academic Affairs • Internship Administration</div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-[#64748B]">
           <RouterLink class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>

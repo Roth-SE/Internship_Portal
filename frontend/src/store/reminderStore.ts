@@ -7,8 +7,7 @@ const DISMISSED_KEY = 'internship_portal_dismissed_reminders';
 
 export type ReminderUrgency = 'urgent' | 'soon' | 'later';
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function loadDismissedIds(): number[] {
   try {
@@ -30,34 +29,43 @@ function saveDismissedIds(ids: number[]): void {
   }
 }
 
+// Parse YYYY-MM-DD in local time so UTC+7 dates match ApplicationDetail.vue
+function parseLocalDateMs(iso: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (match) {
+    const [, year, month, day] = match;
+    return new Date(Number(year), Number(month) - 1, Number(day)).getTime();
+  }
+  return new Date(iso).getTime();
+}
+
+function startOfTodayMs(): number {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+}
+
+function dayDiffFromToday(iso: string): number {
+  return Math.round((parseLocalDateMs(iso) - startOfTodayMs()) / DAY_MS);
+}
+
 export function getReminderUrgency(iso: string): ReminderUrgency {
-  const diffMs = new Date(iso).getTime() - Date.now();
-  if (diffMs < DAY_MS) return 'urgent'; // overdue or < 24 hours
-  if (diffMs < 3 * DAY_MS) return 'soon'; // < 3 days
+  const days = dayDiffFromToday(iso);
+  if (days <= 1) return 'urgent'; // today or tomorrow
+  if (days <= 3) return 'soon'; // in 2–3 days
   return 'later';
 }
 
 export function formatReminderRelativeTime(iso: string): string {
-  const diffMs = new Date(iso).getTime() - Date.now();
-  if (diffMs < 0) {
-    const overdueDays = Math.floor(Math.abs(diffMs) / DAY_MS);
-    if (overdueDays >= 1) return `${overdueDays}d overdue`;
-    return 'overdue';
-  }
-  if (diffMs < HOUR_MS) return 'in less than 1 hour';
-  if (diffMs < DAY_MS) {
-    const hours = Math.round(diffMs / HOUR_MS);
-    return `in ${hours} hour${hours === 1 ? '' : 's'}`;
-  }
-  const days = Math.round(diffMs / DAY_MS);
+  const days = dayDiffFromToday(iso);
+  if (days <= 0) return 'today';
   if (days === 1) return 'tomorrow';
   return `in ${days} days`;
 }
 
 export function formatReminderDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', {
+  const ms = parseLocalDateMs(iso);
+  if (Number.isNaN(ms)) return iso;
+  return new Date(ms).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -71,10 +79,11 @@ export const useReminderStore = defineStore('reminders', () => {
   const dismissedIds = ref<number[]>(loadDismissedIds());
   const isDrawerOpen = ref<boolean>(false);
 
+  // Only keep upcoming events (today or later), sorted soonest first
   const sortedReminders = computed<InterviewStage[]>(() =>
-    [...stages.value].sort(
-      (a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime(),
-    ),
+    stages.value
+      .filter((s) => dayDiffFromToday(s.scheduledDate) >= 0)
+      .sort((a, b) => parseLocalDateMs(a.scheduledDate) - parseLocalDateMs(b.scheduledDate)),
   );
 
   const bannerReminder = computed<InterviewStage | null>(

@@ -363,6 +363,25 @@ describe('Internship Portal API (e2e)', () => {
         .expect(200);
       expect(approved.body.creditStatus).toBe('APPROVED');
     });
+
+    it('blocks deleting APPROVED applications (400) and allows deleting PENDING ones (200)', async () => {
+      await request(app.getHttpServer())
+        .delete(`/applications/${studentAAppId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(400);
+
+      const tempApp = await request(app.getHttpServer())
+        .post('/applications')
+        .set('Authorization', `Bearer ${studentAToken}`)
+        .send({ position: 'Spam Pending Intern', companyId: approvedCompanyId })
+        .expect(201);
+      createdAppIds.push(tempApp.body.id);
+
+      await request(app.getHttpServer())
+        .delete(`/applications/${tempApp.body.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+    });
   });
 
   describe('5. Interview Stages (Student Privacy)', () => {

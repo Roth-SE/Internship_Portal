@@ -249,7 +249,7 @@ async function editCompany(company: Company): Promise<void> {
     />
 
     <main class="w-full pt-16 bg-canvas flex-1">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin py-space-xl">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-space-xl">
         <div class="flex flex-col w-full">
           <!-- Page introduction & partner count / request button -->
           <div class="w-full mb-space-lg flex flex-col md:flex-row md:items-end justify-between gap-space-md">
@@ -686,98 +686,100 @@ async function editCompany(company: Company): Promise<void> {
     </main>
 
     <!-- Student Request New Company Modal -->
-    <div
-      v-if="isRequestModalOpen"
-      class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
-      @click.self="closeRequestModal"
-    >
-      <div class="bg-white rounded-2xl max-w-lg w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Request New Company</h3>
-            <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
-              Submit an employer for coordinator approval before logging an application.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="text-muted-slate hover:text-charcoal cursor-pointer flex items-center justify-center"
-            aria-label="Close modal"
-            @click="closeRequestModal"
-          >
-            <span class="material-symbols-outlined">close</span>
-          </button>
-        </div>
-
-        <p
-          v-if="requestError"
-          class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
-        >
-          {{ requestError }}
-        </p>
-
-        <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleRequestCompany">
-          <div>
-            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="req-company-name">
-              Company Name
-            </label>
-            <input
-              id="req-company-name"
-              v-model="requestForm.companyName"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              placeholder="e.g. Acme Tech Cambodia"
-              required
-              type="text"
-            />
-          </div>
-          <div>
-            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="req-industry">
-              Industry
-            </label>
-            <input
-              id="req-industry"
-              v-model="requestForm.industry"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              placeholder="e.g. Software Development"
-              required
-              type="text"
-            />
-          </div>
-          <div>
-            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="req-website">
-              Website URL (optional)
-            </label>
-            <input
-              id="req-website"
-              v-model="requestForm.websiteUrl"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-              placeholder="https://..."
-              type="url"
-            />
-          </div>
-
-          <div class="flex items-center justify-end gap-space-sm pt-space-xs">
+    <Transition name="modal-fade">
+      <div
+        v-if="isRequestModalOpen"
+        class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
+        @click.self="closeRequestModal"
+      >
+        <div class="modal-card bg-white rounded-2xl max-w-lg w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Request New Company</h3>
+              <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
+                Submit an employer for coordinator approval before logging an application.
+              </p>
+            </div>
             <button
               type="button"
-              class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg cursor-pointer"
+              class="text-muted-slate hover:text-charcoal cursor-pointer flex items-center justify-center"
+              aria-label="Close modal"
               @click="closeRequestModal"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              :disabled="isRequesting"
-              class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm font-medium disabled:opacity-60 cursor-pointer"
-            >
-              {{ isRequesting ? 'Submitting...' : 'Submit Request' }}
+              <span class="material-symbols-outlined">close</span>
             </button>
           </div>
-        </form>
+
+          <p
+            v-if="requestError"
+            class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
+          >
+            {{ requestError }}
+          </p>
+
+          <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleRequestCompany">
+            <div>
+              <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="req-company-name">
+                Company Name
+              </label>
+              <input
+                id="req-company-name"
+                v-model="requestForm.companyName"
+                class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                placeholder="e.g. Acme Tech Cambodia"
+                required
+                type="text"
+              />
+            </div>
+            <div>
+              <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="req-industry">
+                Industry
+              </label>
+              <input
+                id="req-industry"
+                v-model="requestForm.industry"
+                class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                placeholder="e.g. Software Development"
+                required
+                type="text"
+              />
+            </div>
+            <div>
+              <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="req-website">
+                Website URL (optional)
+              </label>
+              <input
+                id="req-website"
+                v-model="requestForm.websiteUrl"
+                class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                placeholder="https://..."
+                type="url"
+              />
+            </div>
+
+            <div class="flex items-center justify-end gap-space-sm pt-space-xs">
+              <button
+                type="button"
+                class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg cursor-pointer"
+                @click="closeRequestModal"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                :disabled="isRequesting"
+                class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm font-medium disabled:opacity-60 cursor-pointer"
+              >
+                {{ isRequesting ? 'Submitting...' : 'Submit Request' }}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <footer class="w-full bg-canvas border-t border-border-soft/60 py-space-lg mt-space-2xl">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-sm">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-space-sm">
         <div class="font-label-sm text-label-sm text-muted-slate uppercase tracking-wider">© Department of Academic Affairs • Internship Administration</div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-muted-slate">
           <RouterLink v-if="!isAdmin" class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>

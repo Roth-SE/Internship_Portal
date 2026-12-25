@@ -16,6 +16,9 @@ const mockPrisma = {
     update: jest.fn(),
     delete: jest.fn(),
   },
+  interviewStage: {
+    deleteMany: jest.fn(),
+  },
 };
 
 describe('ApplicationsService', () => {
@@ -168,6 +171,37 @@ describe('ApplicationsService', () => {
         }),
       );
       expect(result.creditStatus).toBe(CreditStatus.APPROVED);
+    });
+  });
+
+  describe('remove', () => {
+    it('throws BadRequestException when trying to delete an APPROVED application', async () => {
+      mockPrisma.application.findUnique.mockResolvedValue({
+        ...sampleApp,
+        creditStatus: CreditStatus.APPROVED,
+      });
+
+      await expect(service.remove(sampleApp.id, admin)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockPrisma.interviewStage.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.application.delete).not.toHaveBeenCalled();
+    });
+
+    it('deletes child stages and removes a PENDING application', async () => {
+      mockPrisma.application.findUnique.mockResolvedValue(sampleApp);
+      mockPrisma.interviewStage.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.application.delete.mockResolvedValue(sampleApp);
+
+      const result = await service.remove(sampleApp.id, admin);
+
+      expect(mockPrisma.interviewStage.deleteMany).toHaveBeenCalledWith({
+        where: { applicationId: sampleApp.id },
+      });
+      expect(mockPrisma.application.delete).toHaveBeenCalledWith({
+        where: { id: sampleApp.id },
+      });
+      expect(result).toEqual(sampleApp);
     });
   });
 });

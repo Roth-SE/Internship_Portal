@@ -191,17 +191,41 @@ async function handleCreditChange(id: number, event: Event): Promise<void> {
   }
 }
 
-function deleteApplication(id: number): void {
-  removingIds.value.push(id);
-  setTimeout(async () => {
-    try {
-      await appStore.deleteApplication(id);
-    } catch (err) {
-      console.error('Failed to delete application:', err);
-    } finally {
-      removingIds.value = removingIds.value.filter((rid) => rid !== id);
-    }
-  }, 200);
+// Delete confirmation modal state (PENDING applications only)
+const deleteTarget = ref<Application | null>(null);
+const isDeletingApplication = ref<boolean>(false);
+const deleteError = ref<string>('');
+
+function openDeleteModal(app: Application): void {
+  if (app.creditStatus === 'APPROVED') return;
+  deleteTarget.value = app;
+  deleteError.value = '';
+}
+
+function closeDeleteModal(): void {
+  deleteTarget.value = null;
+  deleteError.value = '';
+}
+
+async function confirmDeleteApplication(): Promise<void> {
+  if (!deleteTarget.value) return;
+  const target = deleteTarget.value;
+  isDeletingApplication.value = true;
+  deleteError.value = '';
+  try {
+    removingIds.value.push(target.id);
+    await appStore.deleteApplication(target.id);
+    closeDeleteModal();
+    showSuccess(
+      `Deleted pending application for ${target.user?.name ?? `User #${target.userId}`} at ${target.company?.companyName ?? `Company #${target.companyId}`}.`,
+    );
+  } catch (err) {
+    deleteError.value =
+      err instanceof Error ? err.message : 'Failed to delete application.';
+  } finally {
+    removingIds.value = removingIds.value.filter((rid) => rid !== target.id);
+    isDeletingApplication.value = false;
+  }
 }
 
 function hiringBadgeClass(status: HiringStatus): string {
@@ -231,7 +255,7 @@ function creditSelectClass(status: CreditStatus): string {
     <NavBar portal="coordinator" active="All Student Applications" />
 
     <main class="w-full pt-16 bg-canvas flex-1">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin py-space-xl">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-space-xl">
         <div class="flex flex-col w-full">
           <!-- Page header & Register Student action -->
           <div class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-space-md mb-space-lg">
@@ -366,10 +390,22 @@ function creditSelectClass(status: CreditStatus): string {
                       </td>
                       <td class="py-space-lg px-space-lg text-center">
                         <button
-                          aria-label="Delete Application"
-                          class="p-2 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors inline-flex items-center justify-center"
+                          v-if="app.creditStatus === 'APPROVED'"
+                          aria-label="Approved applications cannot be deleted"
+                          class="p-2 text-slate-300 rounded-xl inline-flex items-center justify-center cursor-not-allowed"
+                          disabled
+                          title="Approved applications cannot be deleted"
                           type="button"
-                          @click="deleteApplication(app.id)"
+                        >
+                          <span class="material-symbols-outlined text-[20px]">lock</span>
+                        </button>
+                        <button
+                          v-else
+                          aria-label="Delete Application"
+                          class="p-2 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors inline-flex items-center justify-center cursor-pointer"
+                          title="Delete pending application"
+                          type="button"
+                          @click="openDeleteModal(app)"
                         >
                           <span class="material-symbols-outlined text-[20px]">delete</span>
                         </button>
@@ -447,191 +483,260 @@ function creditSelectClass(status: CreditStatus): string {
     </main>
 
     <!-- Register New Student Modal (Admin-only via POST /users) -->
-    <div
-      v-if="isRegisterModalOpen"
-      class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
-      @click.self="closeRegisterModal"
-    >
-      <div class="bg-white rounded-2xl max-w-lg w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Register New Student</h3>
-            <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
-              Create a verified student account so they can sign in to the portal.
-            </p>
-          </div>
-          <button
-            class="text-muted-slate hover:text-charcoal transition-colors flex items-center justify-center cursor-pointer"
-            type="button"
-            aria-label="Close modal"
-            @click="closeRegisterModal"
-          >
-            <span class="material-symbols-outlined">close</span>
-          </button>
-        </div>
-
-        <p
-          v-if="registerError"
-          class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
-        >
-          {{ registerError }}
-        </p>
-
-        <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleRegisterStudent">
-          <div>
-            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-name">
-              Full Name
-            </label>
-            <input
-              id="student-name"
-              v-model="studentForm.name"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
-              placeholder="e.g. Sokha Chan"
-              required
-              type="text"
-            />
-          </div>
-          <div>
-            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-email">
-              University Email
-            </label>
-            <input
-              id="student-email"
-              v-model="studentForm.email"
-              class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
-              placeholder="student.name@itc.edu.kh"
-              required
-              type="email"
-            />
-          </div>
-          <div>
-            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-password">
-              Initial Password
-            </label>
-            <div class="relative">
-              <input
-                id="student-password"
-                v-model="studentForm.password"
-                class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
-                placeholder="At least 6 characters"
-                minlength="6"
-                required
-                :type="showRegisterPassword ? 'text' : 'password'"
-              />
-              <button
-                type="button"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
-                :aria-label="showRegisterPassword ? 'Hide password' : 'Show password'"
-                @click="showRegisterPassword = !showRegisterPassword"
-              >
-                <span class="material-symbols-outlined text-[18px]">
-                  {{ showRegisterPassword ? 'visibility_off' : 'visibility' }}
-                </span>
-              </button>
+    <Transition name="modal-fade">
+      <div
+        v-if="isRegisterModalOpen"
+        class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
+        @click.self="closeRegisterModal"
+      >
+        <div class="modal-card bg-white rounded-2xl max-w-lg w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Register New Student</h3>
+              <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
+                Create a verified student account so they can sign in to the portal.
+              </p>
             </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-space-sm pt-space-sm">
             <button
-              class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg transition-colors cursor-pointer"
+              class="text-muted-slate hover:text-charcoal transition-colors flex items-center justify-center cursor-pointer"
               type="button"
+              aria-label="Close modal"
               @click="closeRegisterModal"
             >
-              Cancel
-            </button>
-            <button
-              :disabled="isRegistering"
-              class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm transition-colors font-medium disabled:opacity-60 cursor-pointer"
-              type="submit"
-            >
-              {{ isRegistering ? 'Creating...' : 'Create Student Account' }}
+              <span class="material-symbols-outlined">close</span>
             </button>
           </div>
-        </form>
-      </div>
-    </div>
 
-    <!-- Admin Reset Student Password Modal -->
-    <div
-      v-if="resetTarget"
-      class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
-      @click.self="closeResetPasswordModal"
-    >
-      <div class="bg-white rounded-2xl max-w-md w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Reset Student Password</h3>
-            <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
-              Set a new temporary password for <strong>{{ resetTarget.name }}</strong> ({{ resetTarget.email }}).
-            </p>
-          </div>
-          <button
-            class="text-muted-slate hover:text-charcoal cursor-pointer flex items-center justify-center"
-            type="button"
-            aria-label="Close modal"
-            @click="closeResetPasswordModal"
+          <p
+            v-if="registerError"
+            class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
           >
-            <span class="material-symbols-outlined">close</span>
-          </button>
-        </div>
+            {{ registerError }}
+          </p>
 
-        <p
-          v-if="resetPasswordError"
-          class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
-        >
-          {{ resetPasswordError }}
-        </p>
-
-        <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleResetPassword">
-          <div>
-            <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="reset-temp-password">
-              New Temporary Password
-            </label>
-            <div class="relative">
+          <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleRegisterStudent">
+            <div>
+              <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-name">
+                Full Name
+              </label>
               <input
-                id="reset-temp-password"
-                v-model="resetPasswordValue"
-                class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
-                minlength="6"
-                placeholder="At least 6 characters"
+                id="student-name"
+                v-model="studentForm.name"
+                class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
+                placeholder="e.g. Sokha Chan"
                 required
-                :type="showResetPassword ? 'text' : 'password'"
+                type="text"
               />
+            </div>
+            <div>
+              <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-email">
+                University Email
+              </label>
+              <input
+                id="student-email"
+                v-model="studentForm.email"
+                class="w-full h-10 px-3 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
+                placeholder="student.name@itc.edu.kh"
+                required
+                type="email"
+              />
+            </div>
+            <div>
+              <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="student-password">
+                Initial Password
+              </label>
+              <div class="relative">
+                <input
+                  id="student-password"
+                  v-model="studentForm.password"
+                  class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100 transition-colors"
+                  placeholder="At least 6 characters"
+                  minlength="6"
+                  required
+                  :type="showRegisterPassword ? 'text' : 'password'"
+                />
+                <button
+                  type="button"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
+                  :aria-label="showRegisterPassword ? 'Hide password' : 'Show password'"
+                  @click="showRegisterPassword = !showRegisterPassword"
+                >
+                  <span class="material-symbols-outlined text-[18px]">
+                    {{ showRegisterPassword ? 'visibility_off' : 'visibility' }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-space-sm pt-space-sm">
               <button
+                class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg transition-colors cursor-pointer"
                 type="button"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
-                :aria-label="showResetPassword ? 'Hide password' : 'Show password'"
-                @click="showResetPassword = !showResetPassword"
+                @click="closeRegisterModal"
               >
-                <span class="material-symbols-outlined text-[18px]">
-                  {{ showResetPassword ? 'visibility_off' : 'visibility' }}
-                </span>
+                Cancel
+              </button>
+              <button
+                :disabled="isRegistering"
+                class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm transition-colors font-medium disabled:opacity-60 cursor-pointer"
+                type="submit"
+              >
+                {{ isRegistering ? 'Creating...' : 'Create Student Account' }}
               </button>
             </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- Admin Reset Student Password Modal -->
+    <Transition name="modal-fade">
+      <div
+        v-if="resetTarget"
+        class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
+        @click.self="closeResetPasswordModal"
+      >
+        <div class="modal-card bg-white rounded-2xl max-w-md w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-border-soft/60 flex flex-col gap-space-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Reset Student Password</h3>
+              <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
+                Set a new temporary password for <strong>{{ resetTarget.name }}</strong> ({{ resetTarget.email }}).
+              </p>
+            </div>
+            <button
+              class="text-muted-slate hover:text-charcoal cursor-pointer flex items-center justify-center"
+              type="button"
+              aria-label="Close modal"
+              @click="closeResetPasswordModal"
+            >
+              <span class="material-symbols-outlined">close</span>
+            </button>
           </div>
+
+          <p
+            v-if="resetPasswordError"
+            class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
+          >
+            {{ resetPasswordError }}
+          </p>
+
+          <form class="flex flex-col gap-space-md font-body-md text-body-md text-charcoal" @submit.prevent="handleResetPassword">
+            <div>
+              <label class="block font-label-sm text-label-sm text-muted-slate uppercase tracking-wider mb-1" for="reset-temp-password">
+                New Temporary Password
+              </label>
+              <div class="relative">
+                <input
+                  id="reset-temp-password"
+                  v-model="resetPasswordValue"
+                  class="w-full h-10 px-3 pr-10 rounded-xl border border-border-soft bg-canvas/60 focus:bg-white focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                  minlength="6"
+                  placeholder="At least 6 characters"
+                  required
+                  :type="showResetPassword ? 'text' : 'password'"
+                />
+                <button
+                  type="button"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-slate hover:text-charcoal flex items-center justify-center cursor-pointer"
+                  :aria-label="showResetPassword ? 'Hide password' : 'Show password'"
+                  @click="showResetPassword = !showResetPassword"
+                >
+                  <span class="material-symbols-outlined text-[18px]">
+                    {{ showResetPassword ? 'visibility_off' : 'visibility' }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-space-sm pt-space-xs">
+              <button
+                type="button"
+                class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg cursor-pointer"
+                @click="closeResetPasswordModal"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                :disabled="isResettingPassword"
+                class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm font-medium disabled:opacity-60 cursor-pointer"
+              >
+                {{ isResettingPassword ? 'Resetting...' : 'Reset Password' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- Confirm Delete Pending Application Modal -->
+    <Transition name="modal-fade">
+      <div
+        v-if="deleteTarget"
+        class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
+        @click.self="closeDeleteModal"
+      >
+        <div class="modal-card bg-white rounded-2xl max-w-md w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.12)] border border-border-soft/60 flex flex-col gap-space-lg">
+          <div class="flex items-start justify-between gap-space-sm">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[22px]">warning</span>
+              </div>
+              <div>
+                <h3 class="font-headline-md text-headline-md text-charcoal font-semibold">Delete Pending Application?</h3>
+                <p class="font-body-sm text-body-sm text-muted-slate mt-0.5">
+                  This action cannot be undone.
+                </p>
+              </div>
+            </div>
+            <button
+              class="text-muted-slate hover:text-charcoal cursor-pointer flex items-center justify-center"
+              type="button"
+              aria-label="Close modal"
+              @click="closeDeleteModal"
+            >
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="rounded-xl bg-canvas/70 border border-border-soft/80 p-space-md flex flex-col gap-1 font-body-sm text-body-sm text-charcoal">
+            <div><span class="text-muted-slate">Student:</span> <strong>{{ deleteTarget.user?.name ?? `User #${deleteTarget.userId}` }}</strong></div>
+            <div><span class="text-muted-slate">Company:</span> <strong>{{ deleteTarget.company?.companyName ?? `Company #${deleteTarget.companyId}` }}</strong></div>
+            <div><span class="text-muted-slate">Position:</span> <strong>{{ deleteTarget.position }}</strong></div>
+          </div>
+
+          <p
+            v-if="deleteError"
+            class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
+          >
+            {{ deleteError }}
+          </p>
 
           <div class="flex items-center justify-end gap-space-sm pt-space-xs">
             <button
               type="button"
-              class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg cursor-pointer"
-              @click="closeResetPasswordModal"
+              :disabled="isDeletingApplication"
+              class="px-space-md py-space-xs font-label-md text-label-md text-muted-slate hover:text-charcoal rounded-lg cursor-pointer disabled:opacity-60"
+              @click="closeDeleteModal"
             >
               Cancel
             </button>
             <button
-              type="submit"
-              :disabled="isResettingPassword"
-              class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm font-medium disabled:opacity-60 cursor-pointer"
+              type="button"
+              :disabled="isDeletingApplication"
+              class="px-space-lg py-space-xs font-label-md text-label-md bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-sm font-medium cursor-pointer disabled:opacity-60"
+              @click="confirmDeleteApplication"
             >
-              {{ isResettingPassword ? 'Resetting...' : 'Reset Password' }}
+              {{ isDeletingApplication ? 'Deleting...' : 'Delete Application' }}
             </button>
           </div>
-        </form>
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <footer class="w-full bg-canvas py-space-lg mt-space-2xl border-t border-border-soft/60">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-sm">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-space-sm">
         <div class="font-label-sm text-label-sm text-muted-slate uppercase tracking-wider">© Department of Academic Affairs • Internship Administration</div>
         <div class="flex items-center gap-space-lg font-body-sm text-body-sm text-muted-slate">
           <RouterLink v-if="!authStore.isAdmin" class="hover:text-[#2D3748] transition-colors" to="/application">Student Portal</RouterLink>

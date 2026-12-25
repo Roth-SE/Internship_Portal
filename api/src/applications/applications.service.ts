@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import type { JwtPayload } from '../auth/types/jwt-payload';
-import { CompanyStatus, Role } from '../generated/prisma/enums.js';
+import { CompanyStatus, CreditStatus, Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { UpdateApplicationDto } from './dto/update-application.dto';
@@ -85,7 +85,15 @@ export class ApplicationsService {
   }
 
   async remove(id: number, user: JwtPayload) {
-    await this.findOne(id, user);
+    const application = await this.findOne(id, user);
+    if (application.creditStatus === CreditStatus.APPROVED) {
+      throw new BadRequestException('Approved applications cannot be deleted');
+    }
+
+    await this.prisma.interviewStage.deleteMany({
+      where: { applicationId: id },
+    });
+
     return this.prisma.application.delete({
       where: { id },
     });

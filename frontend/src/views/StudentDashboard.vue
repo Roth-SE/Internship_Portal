@@ -183,75 +183,77 @@ function getCreditBadgeClass(status: CreditStatus): string {
 
     <!-- Main Content -->
     <main class="w-full pt-20 flex-1">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin py-space-xl">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-space-xl">
         <div class="flex flex-col w-full">
           <!-- Dismissible Upcoming Deadline Alert Banner -->
-          <section v-if="!authStore.isAdmin && bannerReminder" class="w-full mb-space-xl">
-            <div
-              class="w-full border rounded-2xl p-space-md md:p-space-lg flex items-center justify-between gap-space-md shadow-[0_4px_20px_-2px_rgba(249,115,22,0.05)]"
-              :class="
-                bannerUrgency === 'urgent'
-                  ? 'bg-rose-50 border-rose-200'
-                  : 'bg-[#FFF7EE] border-[#FDE3CE]'
-              "
-            >
-              <div class="flex items-center gap-space-md min-w-0">
-                <div
-                  class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                  :class="
-                    bannerUrgency === 'urgent'
-                      ? 'bg-rose-100 text-rose-700'
-                      : 'bg-[#FEEADB] text-[#C25E1A]'
-                  "
-                >
-                  <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">notifications_active</span>
+          <Transition name="banner-fade">
+            <section v-if="!authStore.isAdmin && bannerReminder" class="w-full mb-space-xl">
+              <div
+                class="w-full border rounded-2xl p-space-md md:p-space-lg flex items-center justify-between gap-space-md shadow-[0_4px_20px_-2px_rgba(249,115,22,0.05)]"
+                :class="
+                  bannerUrgency === 'urgent'
+                    ? 'bg-rose-50 border-rose-200'
+                    : 'bg-[#FFF7EE] border-[#FDE3CE]'
+                "
+              >
+                <div class="flex items-center gap-space-md min-w-0">
+                  <div
+                    class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    :class="
+                      bannerUrgency === 'urgent'
+                        ? 'bg-rose-100 text-rose-700'
+                        : 'bg-[#FEEADB] text-[#C25E1A]'
+                    "
+                  >
+                    <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">notifications_active</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span
+                      class="font-label-sm text-label-sm uppercase tracking-wider font-semibold"
+                      :class="bannerUrgency === 'urgent' ? 'text-rose-700' : 'text-[#C25E1A]'"
+                    >
+                      {{ bannerUrgency === 'urgent' ? 'Urgent Deadline' : 'Upcoming Event' }}
+                    </span>
+                    <p
+                      class="font-body-md text-body-md truncate"
+                      :class="bannerUrgency === 'urgent' ? 'text-rose-900' : 'text-[#7C4018]'"
+                    >
+                      Upcoming: {{ bannerReminder.stageName }} at
+                      {{ bannerReminder.application?.company?.companyName ?? `Application #${bannerReminder.applicationId}` }}
+                      — {{ formatReminderRelativeTime(bannerReminder.scheduledDate) }}
+                    </p>
+                  </div>
                 </div>
-                <div class="flex flex-col min-w-0">
-                  <span
-                    class="font-label-sm text-label-sm uppercase tracking-wider font-semibold"
-                    :class="bannerUrgency === 'urgent' ? 'text-rose-700' : 'text-[#C25E1A]'"
+                <div class="flex items-center gap-space-xs shrink-0">
+                  <button
+                    type="button"
+                    class="font-label-sm text-label-sm px-3 py-1.5 rounded-lg border transition-colors cursor-pointer whitespace-nowrap"
+                    :class="
+                      bannerUrgency === 'urgent'
+                        ? 'bg-white text-rose-700 border-rose-200 hover:bg-rose-100/60'
+                        : 'bg-white text-[#A75218] border-[#FDE3CE] hover:bg-[#FEEADB]/60'
+                    "
+                    @click="reminderStore.openDrawer()"
                   >
-                    {{ bannerUrgency === 'urgent' ? 'Urgent Deadline' : 'Upcoming Event' }}
-                  </span>
-                  <p
-                    class="font-body-md text-body-md truncate"
-                    :class="bannerUrgency === 'urgent' ? 'text-rose-900' : 'text-[#7C4018]'"
+                    View all
+                  </button>
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                    :class="
+                      bannerUrgency === 'urgent'
+                        ? 'text-rose-600 hover:bg-rose-100'
+                        : 'text-[#A75218] hover:bg-[#FEEADB]'
+                    "
+                    aria-label="Dismiss reminder"
+                    @click="reminderStore.dismiss(bannerReminder.id)"
                   >
-                    Upcoming: {{ bannerReminder.stageName }} at
-                    {{ bannerReminder.application?.company?.companyName ?? `Application #${bannerReminder.applicationId}` }}
-                    — {{ formatReminderRelativeTime(bannerReminder.scheduledDate) }}
-                  </p>
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                  </button>
                 </div>
               </div>
-              <div class="flex items-center gap-space-xs shrink-0">
-                <button
-                  type="button"
-                  class="font-label-sm text-label-sm px-3 py-1.5 rounded-lg border transition-colors cursor-pointer whitespace-nowrap"
-                  :class="
-                    bannerUrgency === 'urgent'
-                      ? 'bg-white text-rose-700 border-rose-200 hover:bg-rose-100/60'
-                      : 'bg-white text-[#A75218] border-[#FDE3CE] hover:bg-[#FEEADB]/60'
-                  "
-                  @click="reminderStore.openDrawer()"
-                >
-                  View all
-                </button>
-                <button
-                  type="button"
-                  class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
-                  :class="
-                    bannerUrgency === 'urgent'
-                      ? 'text-rose-600 hover:bg-rose-100'
-                      : 'text-[#A75218] hover:bg-[#FEEADB]'
-                  "
-                  aria-label="Dismiss reminder"
-                  @click="reminderStore.dismiss(bannerReminder.id)"
-                >
-                  <span class="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              </div>
-            </div>
-          </section>
+            </section>
+          </Transition>
 
           <!-- Page Header & Action Bar -->
           <section class="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-space-md mb-space-lg">
@@ -380,119 +382,121 @@ function getCreditBadgeClass(status: CreditStatus): string {
     </main>
 
     <!-- Interactive Modal for "+ Log Application" -->
-    <div
-      v-if="isModalOpen"
-      class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
-      @click.self="closeModal"
-    >
-      <div class="bg-[#FFFFFF] rounded-2xl max-w-lg w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-[#F0ECE6] flex flex-col gap-space-lg">
-        <div class="flex items-center justify-between">
-          <h3 class="font-headline-md text-headline-md text-[#2D3748] font-semibold">Log New Application</h3>
-          <button
-            class="text-[#64748B] hover:text-[#2D3748] transition-colors flex items-center justify-center"
-            @click="closeModal"
-          >
-            <span class="material-symbols-outlined">close</span>
-          </button>
-        </div>
-
-        <p v-if="submitError" class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-          {{ submitError }}
-        </p>
-
-        <div class="flex flex-col gap-space-md font-body-md text-body-md text-[#2D3748]">
-          <div>
-            <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Company</label>
-            <select
-              v-model.number="form.companyId"
-              class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
+    <Transition name="modal-fade">
+      <div
+        v-if="isModalOpen"
+        class="fixed inset-0 bg-[#2D3748]/30 backdrop-blur-sm z-50 flex items-center justify-center p-space-md"
+        @click.self="closeModal"
+      >
+        <div class="modal-card bg-[#FFFFFF] rounded-2xl max-w-lg w-full p-space-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-[#F0ECE6] flex flex-col gap-space-lg">
+          <div class="flex items-center justify-between">
+            <h3 class="font-headline-md text-headline-md text-[#2D3748] font-semibold">Log New Application</h3>
+            <button
+              class="text-[#64748B] hover:text-[#2D3748] transition-colors flex items-center justify-center"
+              @click="closeModal"
             >
-              <option :value="0" disabled>Select an approved partner company...</option>
-              <option v-for="company in approvedCompanies" :key="company.id" :value="company.id">
-                {{ company.companyName }}
-              </option>
-            </select>
-            <p class="mt-1.5 text-[12px] text-[#64748B]">
-              Can't find your company?
-              <button
-                type="button"
-                class="text-[#0284C7] hover:underline font-medium cursor-pointer"
-                @click="goToCompanyDirectory"
-              >
-                Request it in the Company Directory
-              </button>
-            </p>
+              <span class="material-symbols-outlined">close</span>
+            </button>
           </div>
-          <div>
-            <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Position Title</label>
-            <input
-              v-model="form.position"
-              class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
-              placeholder="e.g. Software Engineer Intern"
-              type="text"
-            />
-          </div>
-          <div class="grid grid-cols-2 gap-space-md">
+
+          <p v-if="submitError" class="text-body-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+            {{ submitError }}
+          </p>
+
+          <div class="flex flex-col gap-space-md font-body-md text-body-md text-[#2D3748]">
             <div>
-              <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Current Status</label>
+              <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Company</label>
               <select
-                v-model="form.status"
+                v-model.number="form.companyId"
                 class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
               >
-                <option value="APPLIED">Applied</option>
-                <option value="INTERVIEWING">Interviewing</option>
-                <option value="OFFER_EXTENDED">Offer Extended</option>
-                <option value="OFFER_ACCEPTED">Offer Accepted</option>
-                <option value="WITHDRAWN">Withdrawn</option>
-                <option value="REJECTED">Rejected</option>
+                <option :value="0" disabled>Select an approved partner company...</option>
+                <option v-for="company in approvedCompanies" :key="company.id" :value="company.id">
+                  {{ company.companyName }}
+                </option>
               </select>
+              <p class="mt-1.5 text-[12px] text-[#64748B]">
+                Can't find your company?
+                <button
+                  type="button"
+                  class="text-[#0284C7] hover:underline font-medium cursor-pointer"
+                  @click="goToCompanyDirectory"
+                >
+                  Request it in the Company Directory
+                </button>
+              </p>
             </div>
             <div>
-              <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Academic Term</label>
+              <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Position Title</label>
+              <input
+                v-model="form.position"
+                class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
+                placeholder="e.g. Software Engineer Intern"
+                type="text"
+              />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+              <div>
+                <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Current Status</label>
+                <select
+                  v-model="form.status"
+                  class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
+                >
+                  <option value="APPLIED">Applied</option>
+                  <option value="INTERVIEWING">Interviewing</option>
+                  <option value="OFFER_EXTENDED">Offer Extended</option>
+                  <option value="OFFER_ACCEPTED">Offer Accepted</option>
+                  <option value="WITHDRAWN">Withdrawn</option>
+                  <option value="REJECTED">Rejected</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Academic Term</label>
+                <select
+                  v-model="form.academicTerm"
+                  class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
+                >
+                  <option v-for="term in ACADEMIC_TERMS" :key="term" :value="term">
+                    {{ term }}
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Duration (optional)</label>
               <select
-                v-model="form.academicTerm"
+                v-model="form.duration"
                 class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
               >
-                <option v-for="term in ACADEMIC_TERMS" :key="term" :value="term">
-                  {{ term }}
+                <option value="">Select duration (optional)</option>
+                <option v-for="opt in DURATION_OPTIONS" :key="opt" :value="opt">
+                  {{ opt }}
                 </option>
               </select>
             </div>
           </div>
-          <div>
-            <label class="block font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider mb-1">Duration (optional)</label>
-            <select
-              v-model="form.duration"
-              class="w-full h-10 px-3 rounded-xl border border-[#E2DDD7] bg-[#FAF8F5] focus:bg-[#FFFFFF] focus:border-[#396477] focus:outline-none transition-colors"
+          <div class="flex items-center justify-end gap-space-sm pt-space-sm">
+            <button
+              class="px-space-md py-space-xs font-label-md text-label-md text-[#64748B] hover:text-[#2D3748] rounded-lg transition-colors"
+              @click="closeModal"
             >
-              <option value="">Select duration (optional)</option>
-              <option v-for="opt in DURATION_OPTIONS" :key="opt" :value="opt">
-                {{ opt }}
-              </option>
-            </select>
+              Cancel
+            </button>
+            <button
+              :disabled="isSubmitting"
+              class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm transition-colors font-medium disabled:opacity-60"
+              @click="handleSaveApplication"
+            >
+              {{ isSubmitting ? 'Saving...' : 'Save Application' }}
+            </button>
           </div>
         </div>
-        <div class="flex items-center justify-end gap-space-sm pt-space-sm">
-          <button
-            class="px-space-md py-space-xs font-label-md text-label-md text-[#64748B] hover:text-[#2D3748] rounded-lg transition-colors"
-            @click="closeModal"
-          >
-            Cancel
-          </button>
-          <button
-            :disabled="isSubmitting"
-            class="px-space-lg py-space-xs font-label-md text-label-md bg-[#BAE6FD] hover:bg-[#A5D8F3] text-[#2D3748] rounded-xl shadow-sm transition-colors font-medium disabled:opacity-60"
-            @click="handleSaveApplication"
-          >
-            {{ isSubmitting ? 'Saving...' : 'Save Application' }}
-          </button>
-        </div>
       </div>
-    </div>
+    </Transition>
 
     <!-- Footer -->
     <footer class="w-full bg-[#FAF8F5] border-t border-[#F0ECE6] py-space-lg mt-space-2xl">
-      <div class="w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col md:flex-row items-center justify-between gap-space-sm">
+      <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 flex flex-col md:flex-row items-center justify-between gap-space-sm">
         <div class="font-label-sm text-label-sm text-[#64748B] uppercase tracking-wider">
           © Department of Academic Affairs • Internship Administration
         </div>
